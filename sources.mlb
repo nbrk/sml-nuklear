@@ -1,0 +1,7 @@
+(* sources.mlb — example build: library modules plus example/main.sml.
+ * The C facade is not enumerated: object files are passed to MLton as separate
+ * arguments and linked at the linking stage.
+ *)
+src/sources.mlb
+
+example/main.sml

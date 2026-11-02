@@ -1,0 +1,9 @@
+(* test/sources.mlb — library plus test suite.
+ * Paths are relative to the test/ directory.
+ *)
+
+../src/sources.mlb
+
+TESTS.sig
+Tests.sml
+main.sml

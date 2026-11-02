@@ -1,0 +1,56 @@
+(* src/sources.mlb — library modules of the bindings in topological order.
+ * Paths are relative to the src/ directory. Included by the example and tests.
+ *
+ * The external backend is sml-allegro (submodule in vendor/sml-allegro); only
+ * NkPlatformAllegro and NkBackend.sml depend on it.
+ *)
+$(SML_LIB)/basis/basis.mlb
+$(SML_LIB)/basis/mlton.mlb
+
+(* sml-allegro backend: modules Al*. *)
+../vendor/sml-allegro/src/sources.mlb
+
+(* Core foundation. *)
+error/NK_ERROR.sig
+error/NkError.sml
+
+vec2/NK_VEC2.sig
+vec2/NkVec2.sml
+
+rect/NK_RECT.sig
+rect/NkRect.sml
+
+event/NK_EVENT.sig
+event/NkEvent.sml
+
+keys/NK_KEYS.sig
+keys/NkKeys.sml
+
+(* Platform contract. *)
+platform/NK_PLATFORM.sig
+
+(* Context and widgets. *)
+context/NK_CONTEXT.sig
+context/NkContext.sml
+
+window/NK_WINDOW.sig
+window/NkWindow.sml
+
+layout/NK_LAYOUT.sig
+layout/NkLayout.sml
+
+widget/NK_WIDGET.sig
+widget/NkWidget.sml
+
+value/NK_VALUE.sig
+value/NkValue.sml
+
+edit/NK_EDIT.sig
+edit/NkEdit.sml
+
+(* Platform implementation and binding functor. *)
+platform_allegro/NkPlatformAllegro.sml
+
+backend/NK_BACKEND.sig
+backend/NkBackend.fun
+backend/NkBackend.sml
