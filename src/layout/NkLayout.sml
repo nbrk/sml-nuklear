@@ -13,6 +13,10 @@ structure NkLayout :> NK_LAYOUT = struct
         : MLton.Pointer.t * Int32.int * Real32.real * Int32.int -> unit;
     val nkx_layout_row_push =
       _import "nkx_layout_row_push" : MLton.Pointer.t * Real32.real -> unit;
+    val nkx_layout_row =
+      _import "nkx_layout_row"
+        : MLton.Pointer.t * Int32.int * Real32.real * Int32.int
+          * Real32Array.array -> unit;
     val nkx_layout_row_end =
       _import "nkx_layout_row_end" : MLton.Pointer.t -> unit;
     val nkx_layout_spacing =
@@ -29,6 +33,21 @@ structure NkLayout :> NK_LAYOUT = struct
     fun row_dynamic ctx height cols =
       NkContext.use ctx
         (fn ptr => nkx_layout_row_dynamic (ptr, r32 height, Int32.fromInt cols))
+
+    fun row ctx height ratios =
+      let
+        val arr = Real32Array.fromList (List.map r32 ratios)
+        val n = Real32Array.length arr
+      in
+        if n = 0
+          then ()
+          else
+            NkContext.use ctx
+              (fn ptr =>
+                nkx_layout_row
+                  ( ptr, Int32.fromInt NkKeys.layout_dynamic, r32 height
+                  , Int32.fromInt n, arr ))
+      end
 
     fun row_begin ctx fmt row_height cols =
       NkContext.use ctx

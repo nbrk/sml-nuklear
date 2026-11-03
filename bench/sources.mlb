@@ -1,0 +1,7 @@
+(* bench/sources.mlb — library plus performance benchmark.
+ * Paths are relative to the bench/ directory.
+ *)
+
+../src/sources.mlb
+
+main.sml

@@ -171,16 +171,15 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
             nkx_frame_clear ptr
           end)
   in
-    (* Nuklear's built-in font (ProggyClean) is baked "as is" without
-     * hinting, so 13 px is hard to read. 16 px is a compromise between
-     * readability and the height of standard widget rows (20 px). *)
-    val default_font_height = 16.0
+    (* Font height is a create parameter: the demo passes Fira Code 14 px.
+     * Nuklear's built-in font (ProggyClean) is baked "as is" without
+     * hinting, so below about 13 px it is no longer legible. *)
 
-    fun create { width, height, title } =
+    fun create { width, height, title, font_path, font_height } =
       let
         val platform = P.create { width = width, height = height, title = title }
         val context =
-          NkContext.create { font_path = NONE, font_height = default_font_height }
+          NkContext.create { font_path = font_path, font_height = font_height }
         val () = bake_font platform context
       in
         { platform = platform, context = context }

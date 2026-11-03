@@ -5,12 +5,17 @@ structure NkEdit :> NK_EDIT = struct
     val nkx_edit_string =
       _import "nkx_edit_string"
         : MLton.Pointer.t * string * Int32.int * Int32.int -> MLton.Pointer.t;
+
+    (* MLton does not null-terminate strings at the FFI boundary. *)
+    fun cstr s = s ^ "\000"
   in
     fun edit_string { flags, max_len } text ctx =
       NkContext.use ctx
         (fn ptr =>
           let
-            val p = nkx_edit_string (ptr, text, Int32.fromInt max_len, Int32.fromInt flags)
+            val p =
+              nkx_edit_string
+                (ptr, cstr text, Int32.fromInt max_len, Int32.fromInt flags)
           in
             if p = MLton.Pointer.null
               then NONE

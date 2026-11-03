@@ -20,6 +20,7 @@ _Static_assert(NK_KEY_UP == 10, "NK_KEY_UP");
 _Static_assert(NK_KEY_DOWN == 11, "NK_KEY_DOWN");
 _Static_assert(NK_KEY_LEFT == 12, "NK_KEY_LEFT");
 _Static_assert(NK_KEY_RIGHT == 13, "NK_KEY_RIGHT");
+_Static_assert(NK_KEY_ALT == 30, "NK_KEY_ALT");
 
 _Static_assert(NK_TEXT_LEFT == 0x11, "NK_TEXT_LEFT");
 _Static_assert(NK_TEXT_CENTERED == 0x12, "NK_TEXT_CENTERED");
@@ -32,6 +33,10 @@ _Static_assert(NK_WINDOW_CLOSABLE == 8, "NK_WINDOW_CLOSABLE");
 _Static_assert(NK_WINDOW_MINIMIZABLE == 16, "NK_WINDOW_MINIMIZABLE");
 _Static_assert(NK_WINDOW_NO_SCROLLBAR == 32, "NK_WINDOW_NO_SCROLLBAR");
 _Static_assert(NK_WINDOW_TITLE == 64, "NK_WINDOW_TITLE");
+_Static_assert(NK_WINDOW_SCROLL_AUTO_HIDE == 128, "NK_WINDOW_SCROLL_AUTO_HIDE");
+_Static_assert(NK_WINDOW_BACKGROUND == 256, "NK_WINDOW_BACKGROUND");
+_Static_assert(NK_WINDOW_SCALE_LEFT == 512, "NK_WINDOW_SCALE_LEFT");
+_Static_assert(NK_WINDOW_NO_INPUT == 1024, "NK_WINDOW_NO_INPUT");
 
 _Static_assert(NK_EDIT_SIMPLE == 512, "NK_EDIT_SIMPLE");
 _Static_assert(NK_EDIT_FIELD == 608, "NK_EDIT_FIELD");
@@ -40,3 +45,28 @@ _Static_assert(NK_EDIT_EDITOR == 1128, "NK_EDIT_EDITOR");
 _Static_assert(NK_EDIT_MULTILINE == 1024, "NK_EDIT_MULTILINE");
 _Static_assert(NK_EDIT_SELECTABLE == 32, "NK_EDIT_SELECTABLE");
 _Static_assert(NK_EDIT_CLIPBOARD == 64, "NK_EDIT_CLIPBOARD");
+
+_Static_assert(NK_EDIT_READ_ONLY == 1, "NK_EDIT_READ_ONLY");
+_Static_assert(NK_EDIT_AUTO_SELECT == 2, "NK_EDIT_AUTO_SELECT");
+_Static_assert(NK_EDIT_SIG_ENTER == 4, "NK_EDIT_SIG_ENTER");
+_Static_assert(NK_EDIT_ALLOW_TAB == 8, "NK_EDIT_ALLOW_TAB");
+_Static_assert(NK_EDIT_NO_CURSOR == 16, "NK_EDIT_NO_CURSOR");
+_Static_assert(NK_EDIT_NO_HORIZONTAL_SCROLL == 256,
+               "NK_EDIT_NO_HORIZONTAL_SCROLL");
+
+_Static_assert(NK_DYNAMIC == 0, "NK_DYNAMIC");
+_Static_assert(NK_STATIC == 1, "NK_STATIC");
+
+_Static_assert(NK_TREE_NODE == 0, "NK_TREE_NODE");
+_Static_assert(NK_TREE_TAB == 1, "NK_TREE_TAB");
+
+_Static_assert(NK_MINIMIZED == 0, "NK_MINIMIZED");
+_Static_assert(NK_MAXIMIZED == 1, "NK_MAXIMIZED");
+
+_Static_assert(NK_CHART_LINES == 0, "NK_CHART_LINES");
+_Static_assert(NK_CHART_COLUMN == 1, "NK_CHART_COLUMN");
+
+_Static_assert(NK_RGB == 0, "NK_RGB");
+_Static_assert(NK_RGBA == 1, "NK_RGBA");
+
+_Static_assert(NK_COLOR_COUNT == 32, "NK_COLOR_COUNT");

@@ -71,9 +71,28 @@ Execution order is topological. Each item is one verifiable result.
       instructions for adding a new platform.
 - [x] Note the `sml-allegro` dependency only inside `NkPlatformAllegro`.
 
+## API extension (done)
+
+- [x] `NkStyle`: themes (dark/light/amber) and configuration of padding/rounding.
+- [x] Widgets: combo, property (int/real), color picker, plot,
+      scrolling groups, tree, menu bar.
+- [x] `NkWidget`: colored text, color button, selectable row.
+- [x] `NkLayout.row` with width proportions.
+- [x] Demo `example/main.sml`: menu, tabs, tree, group, all widgets,
+      three themes.
+
+## Performance (done)
+
+- [x] Renderer: reusable vertex/index buffers, conversion of only
+      the command's vertices (was O(commands × vertices) with malloc per command).
+- [x] GPU font atlas via `al_convert_bitmap`.
+- [x] Batch event draining in C without decoding all fields.
+- [x] vsync + main loop frame pacing.
+- [x] Fixed translation of `KEY_DOWN` → `NkEvent.KEY_DOWN` (was `CHAR`).
+- [x] `bench/` and `make bench` for ms/frame benchmarks.
+
 ## Next steps
 
-- [ ] `NkStyle`: configuring colors, padding, rounding.
-- [ ] Widgets: combo, property, color picker, groups, trees, popup.
+- [ ] Popup, context menu, tooltip.
 - [ ] Image widgets via texture identifiers.
 - [ ] IME, system cursor, DPI.

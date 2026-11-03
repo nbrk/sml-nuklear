@@ -324,7 +324,7 @@ val edit_string :
 │   │   ├── nkx_widget.c
 │   │   ├── nkx_value.c
 │   │   ├── nkx_edit.c
-│   │   ├── nkx_style.c
+│   │   ├── nkx_style.c         themes and geometry
 │   │   ├── nkx_font.c
 │   │   ├── nkx_draw.c         emitting canonical commands from Nuklear
 │   │   ├── nkx_allegro.c      implementation of NK_PLATFORM.draw on Allegro
@@ -347,7 +347,10 @@ val edit_string :
 │   └── platform_allegro/
 │       └── NkPlatformAllegro.sml
 ├── example/
-│   └── main.sml
+│   └── main.sml              comprehensive demo (menu, tabs, tree, ...)
+├── bench/
+│   ├── main.sml              benchmark ms/frame
+│   └── sources.mlb
 └── test/
     ├── Tests.sml
     └── sources.mlb
@@ -402,7 +405,10 @@ fun draw_ui (ctx : NkContext.t) (s : app_state) : app_state =
 fun run () =
   let
     val backend =
-      NkBackend.create { width = 800, height = 600, title = "sml-nuklear" }
+      NkBackend.create
+        { width = 800, height = 600, title = "sml-nuklear"
+        , font_path = NONE, font_height = 14.0
+        }
     val ctx = NkBackend.context backend
 
     fun step (state, alive) =

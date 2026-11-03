@@ -25,7 +25,9 @@ structure NkContext :> NK_CONTEXT = struct
   in
     fun create { font_path, font_height } =
       let
-        (* The font string lives until create is called; NULL means built-in font. *)
+        (* The font string lives until create is called; NULL means built-in font.
+         * dup_string copies exactly String.size bytes and sets its own NUL,
+         * so computed paths are also safe. *)
         val path_ptr =
           case font_path of
             NONE => MLton.Pointer.null

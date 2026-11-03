@@ -10,6 +10,7 @@ MLTON ?= mlton
 CC ?= cc
 BIN := example-bin
 TEST_BIN := test-bin
+BENCH_BIN := bench-bin
 
 # sml-allegro is linked in its entirety, so all addons that it
 # uses are needed. Of these, the Nuklear core needs only core and primitives.
@@ -39,14 +40,18 @@ OBJECTS := $(FFI_OBJECTS) $(AL_OBJECTS)
 
 SML_SOURCES := sources.mlb src/sources.mlb \
   $(wildcard src/*/*.sig) $(wildcard src/*/*.sml) $(wildcard src/*/*.fun) \
-  $(wildcard example/*.sml) $(wildcard test/*.sig) $(wildcard test/*.sml)
+  $(wildcard example/*.sml) $(wildcard test/*.sig) $(wildcard test/*.sml) \
+  $(wildcard bench/*.sml)
 
-.PHONY: all test clean
+.PHONY: all test bench clean
 
 all: $(BIN)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
+
+bench: $(BENCH_BIN)
+	./$(BENCH_BIN)
 
 build:
 	mkdir -p build
@@ -65,5 +70,9 @@ $(TEST_BIN): $(SML_SOURCES) $(OBJECTS)
 	$(MLTON) -output $(TEST_BIN) $(MLTON_OPTS) $(LD_OPTS) test/sources.mlb \
 	  $(OBJECTS)
 
+$(BENCH_BIN): $(SML_SOURCES) $(OBJECTS)
+	$(MLTON) -output $(BENCH_BIN) $(MLTON_OPTS) $(LD_OPTS) bench/sources.mlb \
+	  $(OBJECTS)
+
 clean:
-	rm -rf $(BIN) $(TEST_BIN) build
+	rm -rf $(BIN) $(TEST_BIN) $(BENCH_BIN) build

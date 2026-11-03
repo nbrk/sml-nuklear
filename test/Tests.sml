@@ -69,7 +69,14 @@ structure Tests :> TESTS = struct
     in
       check "keys.non_negative" all_positive;
       check "keys.window_flag" (NkKeys.window_border = 1);
-      check "keys.text_left" (NkKeys.text_left = 0x11)
+      check "keys.text_left" (NkKeys.text_left = 0x11);
+      check "keys.window_no_input" (NkKeys.window_no_input = 1024);
+      check "keys.edit_read_only" (NkKeys.edit_read_only = 1);
+      check "keys.tree_tab" (NkKeys.tree_tab = 1);
+      check "keys.chart_column" (NkKeys.chart_column = 1);
+      check "keys.theme_count"
+        (NkKeys.theme_dark <> NkKeys.theme_light
+         andalso NkKeys.theme_light <> NkKeys.theme_amber)
     end
 
   (* One frame of a window without a platform: begin/end and input. *)

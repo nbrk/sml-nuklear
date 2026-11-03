@@ -48,6 +48,9 @@ value/NkValue.sml
 edit/NK_EDIT.sig
 edit/NkEdit.sml
 
+style/NK_STYLE.sig
+style/NkStyle.sml
+
 (* Platform implementation and binding functor. *)
 platform_allegro/NkPlatformAllegro.sml
 

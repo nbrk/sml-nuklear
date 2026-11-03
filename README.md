@@ -40,9 +40,22 @@ src/<module>/             Idiomatic Nk* modules, one type t per structure
 src/platform/NK_PLATFORM.sig  host platform contract
 src/platform_allegro/     the only implementation on top of sml-allegro
 src/backend/              NkBackendFn functor and platform selection
-example/                  frame loop
+example/                  comprehensive demo (menu, tabs, tree, combo, ...)
+bench/                    frame cost benchmark
 test/                     unit tests of pure modules and a context smoke test
 ```
+
+## Demo
+
+```sh
+make && ./example-bin   # interactive demo
+make bench              # ms/frame benchmark on a heavy interface
+```
+
+The demo covers a menu bar, tabs, a collapsible tree, a group with
+scrolling, a slider, properties, checkboxes and radio buttons, combo, a
+text field and a multiline editor, a color picker, a chart and three
+appearance themes.
 
 ## Build
 
@@ -62,7 +75,12 @@ so all its addons are linked; the Nuklear core needs only core and primitives.
 ## Usage
 
 ```sml
-val backend = NkBackend.create { width = 640, height = 480, title = "demo" }
+val backend =
+  NkBackend.create
+    { width = 640, height = 480, title = "demo"
+    , font_path = SOME "vendor/font/FiraCode-Regular.ttf"  (* NONE — built-in *)
+    , font_height = 14.0
+    }
 val ctx = NkBackend.context backend
 
 fun step (state, alive) =
@@ -101,8 +119,11 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 - [x] `NkPlatformAllegro` and the `nkx_allegro.c` renderer (indices, clipping,
       RGBA → bitmap).
 - [x] `NkBackendFn`, example, and unit/smoke tests.
-- [ ] Extension of the widget set (combo, property, color pickers, groups,
-      trees) and `NkStyle` style.
+- [x] Expanded widget set: combo, property, color picker, chart,
+      groups, tree, menu bar.
+- [x] `NkStyle`: three built-in themes and geometry configuration.
+- [x] Rendering and input optimization (reusable buffers, GPU atlas,
+      batched event draining, vsync).
 - [ ] IME, mouse cursor, DPI.
 
 ## API conformance
@@ -119,5 +140,42 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 | `nk_checkbox_label`              | `NkWidget.checkbox`                |
 | `nk_option_label`                | `NkWidget.option`                  |
 | `nk_slider_float`                | `NkValue.slider_real`              |
+| `nk_propertyi` / `nk_propertyf`  | `NkValue.property_int/real`        |
+| `nk_color_picker`                | `NkValue.color_picker`             |
+| `nk_plot` / `nk_chart_*`         | `NkValue.plot`                     |
+| `nk_combo_begin_label` + items   | `NkValue.combo`                    |
 | `nk_edit_string_zero_terminated` | `NkEdit.edit_string`               |
+| `nk_group_begin/end`             | `NkWindow.group_begin/end`         |
+| `nk_tree_push_hashed` / `_pop`   | `NkWindow.tree` / `tree_pop`       |
+| `nk_menubar_*`, `nk_menu_*`      | `NkWindow.menubar_*`, `menu_*`     |
+| `nk_style_from_table`            | `NkStyle.apply_theme`              |
 | `nk_convert` + `nk_draw_foreach` | `NkBackend.render`                 |
+
+## Performance
+
+Profiling the demo identified and eliminated four sources of stuttering when
+dragging a window:
+
+1. **The renderer converted the entire frame for every command** and for each command
+   performed two `malloc` calls. Now the vertex/index buffers are reused between
+   frames, and only the vertex range referenced by
+   the command's indices is converted (`nkx_allegro_draw`).
+2. **The font atlas was an `ALLEGRO_MEMORY_BITMAP`** — sampling occurred in
+   a software surface. After writing pixels,
+   `al_convert_bitmap` is called, and the texture moves to the GPU.
+3. **Polling input for every event** allocated a buffer and decoded all fields
+   (dozens of FFI calls). Now `nkx_allegro_poll_events` drains the queue into
+   one flat buffer in a single call, and SML parses the ready slots; "noisy"
+   `MOUSE_AXES` without buttons are collapsed into a single `MOUSE_MOVE`.
+4. **There was no vsync.** `nkx_allegro_set_vsync` is enabled before creating the display,
+   plus the demo loop has pacing to ~60 FPS.
+
+An input bug was also fixed: `KEY_DOWN` was translated as `CHAR`, so
+Backspace/arrows/Enter did not reach Nuklear.
+
+Benchmark (`make bench`, 60 rows × 4 widgets + chart, render-only without `flip`):
+
+```text
+bench: 400 frames render-only in 431.9 ms
+bench: 1.08 ms/frame, ~926 fps CPU-only
+```

@@ -10,8 +10,16 @@ signature NK_BACKEND = sig
   (* Instance of the bundle: platform + context + font. *)
   type t
 
-  (* Creates a window, context and loads the font (built-in by default). *)
-  val create : { width : int, height : int, title : string } -> t
+  (* Creates a window, context, and loads the font.
+   * font_path = NONE — built-in Nuklear font; SOME path — TTF file.
+   * font_height — glyph height in pixels. *)
+  val create :
+    { width : int
+    , height : int
+    , title : string
+    , font_path : string option
+    , font_height : real
+    } -> t
 
   (* Frees all resources. Idempotent. *)
   val destroy : t -> unit

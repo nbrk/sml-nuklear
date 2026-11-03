@@ -3,6 +3,14 @@
  * This is the only file of the facade that knows both the canonical Nuklear format
  * (nkx_draw.h) and Allegro. It also holds the texture table: SML operates on
  * integer identifiers, and here they correspond to ALLEGRO_BITMAP*.
+ *
+ * Performance:
+ *  - vertex and index buffers are reused between frames and between
+ *    commands (no malloc per command);
+ *  - for each command, only those vertices are converted that are
+ *    referenced by its indices, not the entire frame;
+ *  - input events are drained into one flat buffer in a single call, without
+ *    fully decoding every event.
  */
 
 #include "nkx.h"
@@ -11,6 +19,7 @@
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_primitives.h>
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -109,6 +118,11 @@ int32_t nkx_allegro_texture_from_rgba(int32_t width, int32_t height,
   }
   al_unlock_bitmap(bmp);
 
+  /* MEMORY_BITMAP — a software surface: each frame it would have to be
+   * copied to the GPU. Convert it to a hardware one (if a display exists), so that
+   * sampling occurs on the GPU. Without a display, it remains a memory bitmap. */
+  al_convert_bitmap(bmp);
+
   {
     int id = nkx_texture_register(bmp);
     if (id == 0) {
@@ -135,6 +149,50 @@ void nkx_allegro_texture_destroy(int32_t id) {
 
 /* ---------- rendering ---------- */
 
+/* Reusable frame buffers: one allocation on growth, not per command. */
+static ALLEGRO_VERTEX *g_vs = NULL;
+static size_t g_vs_cap = 0;
+static int *g_idx = NULL;
+static size_t g_idx_cap = 0;
+
+static int nkx_ensure_vs(size_t n) {
+  ALLEGRO_VERTEX *grown;
+  size_t cap;
+  if (n <= g_vs_cap) {
+    return 1;
+  }
+  cap = g_vs_cap > 0 ? g_vs_cap : 2048;
+  while (cap < n) {
+    cap *= 2;
+  }
+  grown = (ALLEGRO_VERTEX *)realloc(g_vs, cap * sizeof(ALLEGRO_VERTEX));
+  if (grown == NULL) {
+    return 0;
+  }
+  g_vs = grown;
+  g_vs_cap = cap;
+  return 1;
+}
+
+static int nkx_ensure_idx(size_t n) {
+  int *grown;
+  size_t cap;
+  if (n <= g_idx_cap) {
+    return 1;
+  }
+  cap = g_idx_cap > 0 ? g_idx_cap : 2048;
+  while (cap < n) {
+    cap *= 2;
+  }
+  grown = (int *)realloc(g_idx, cap * sizeof(int));
+  if (grown == NULL) {
+    return 0;
+  }
+  g_idx = grown;
+  g_idx_cap = cap;
+  return 1;
+}
+
 /* Draws one canonical command.
  * vertices — nkx_vertex[vertex_count];
  * indices  — uint16[]; takes the range [index_offset,
@@ -146,9 +204,12 @@ void nkx_allegro_draw(const void *vertices, int32_t vertex_count,
                       int32_t clip_w, int32_t clip_h, int32_t texture) {
   const nkx_vertex *src;
   const uint16_t *isrc;
-  ALLEGRO_VERTEX *vs;
-  int *idx;
+  ALLEGRO_BITMAP *tex;
+  float tw;
+  float th;
   int32_t i;
+  int32_t min_v;
+  int32_t max_v;
   ALLEGRO_BITMAP *target;
 
   if (vertices == NULL || indices == NULL || vertex_count <= 0 ||
@@ -156,58 +217,111 @@ void nkx_allegro_draw(const void *vertices, int32_t vertex_count,
     return;
   }
 
-  vs = (ALLEGRO_VERTEX *)malloc(sizeof(ALLEGRO_VERTEX) * (size_t)vertex_count);
-  idx = (int *)malloc(sizeof(int) * (size_t)index_count);
-  if (vs == NULL || idx == NULL) {
-    free(vs);
-    free(idx);
+  isrc = (const uint16_t *)indices + index_offset;
+
+  /* Each command covers a contiguous range of indices and references
+   * only its own vertex range. We find this range so as not to
+   * convert the entire frame for every command. */
+  min_v = INT32_MAX;
+  max_v = -1;
+  for (i = 0; i < index_count; ++i) {
+    int32_t v = (int32_t)isrc[i];
+    if (v < min_v) {
+      min_v = v;
+    }
+    if (v > max_v) {
+      max_v = v;
+    }
+  }
+  if (max_v < 0 || min_v >= vertex_count) {
+    return;
+  }
+  if (max_v >= vertex_count) {
+    max_v = vertex_count - 1;
+  }
+  if (min_v > max_v) {
     return;
   }
 
-  /* Key point: Nuklear provides UV in the 0..1 range, while Allegro expects
-   * texture coordinates in pixels. Without multiplying by the texture size
-   * all glyphs sample the top-left corner (solid squares). */
+  if (!nkx_ensure_vs((size_t)vertex_count) ||
+      !nkx_ensure_idx((size_t)index_count)) {
+    return;
+  }
+
+  /* Nuklear UVs are in 0..1, Allegro expects pixels: multiply by the texture size. */
+  tex = nkx_texture_lookup(texture);
+  tw = tex != NULL ? (float)al_get_bitmap_width(tex) : 1.0f;
+  th = tex != NULL ? (float)al_get_bitmap_height(tex) : 1.0f;
+
   src = (const nkx_vertex *)vertices;
-  {
-    ALLEGRO_BITMAP *tex = nkx_texture_lookup(texture);
-    float tw = tex != NULL ? (float)al_get_bitmap_width(tex) : 1.0f;
-    float th = tex != NULL ? (float)al_get_bitmap_height(tex) : 1.0f;
-    for (i = 0; i < vertex_count; ++i) {
-      vs[i].x = src[i].x;
-      vs[i].y = src[i].y;
-      vs[i].z = 0.0f;
-      vs[i].u = src[i].u * tw;
-      vs[i].v = src[i].v * th;
-      vs[i].color = al_map_rgba(src[i].r, src[i].g, src[i].b, src[i].a);
-    }
+  for (i = min_v; i <= max_v; ++i) {
+    g_vs[i].x = src[i].x;
+    g_vs[i].y = src[i].y;
+    g_vs[i].z = 0.0f;
+    g_vs[i].u = src[i].u * tw;
+    g_vs[i].v = src[i].v * th;
+    g_vs[i].color = al_map_rgba(src[i].r, src[i].g, src[i].b, src[i].a);
   }
 
-  isrc = (const uint16_t *)indices + index_offset;
+  /* Indices are absolute: converted vertices are at the same addresses. */
   for (i = 0; i < index_count; ++i) {
-    idx[i] = (int)isrc[i];
+    g_idx[i] = (int)isrc[i];
   }
 
-  /* Nuklear atlas is a non-premultiplied mask: RGB is white, coverage is in alpha
-   * (RGBA32). Therefore straight-alpha blending SRC_ALPHA/INV_SRC_ALPHA is needed.
-   * With ONE/INV_ALPHA (premultiplied), glyphs become solid blocks,
-   * because the texel's RGB is not multiplied by its alpha. */
+  /* The Nuklear atlas — a non-premultiplied mask: RGB is white, coverage is in alpha.
+   * Straight-alpha blending SRC_ALPHA/INV_SRC_ALPHA is needed. */
   al_set_blender(ALLEGRO_ADD, ALLEGRO_ALPHA, ALLEGRO_INVERSE_ALPHA);
 
-  al_set_clipping_rectangle((int)clip_x, (int)clip_y, (int)clip_w, (int)clip_h);
-  al_draw_indexed_prim(vs, NULL, nkx_texture_lookup(texture), idx,
-                       (int)index_count, ALLEGRO_PRIM_TRIANGLE_LIST);
+  /* Nuklear resets the scissor to nk_null_rect = (-8192,-8192,16384,16384)
+   * for the "no clipping" mode (popup menus and some subpanels do this).
+   * Allegro intersects the rectangle with the target, and negative coordinates
+   * produce an empty area — so all menu content silently disappeared.
+   * We normalize the clip to the target bounds. */
+  target = al_get_target_bitmap();
+  {
+    int tw_i = al_get_bitmap_width(target);
+    int th_i = al_get_bitmap_height(target);
+    int cx = clip_x;
+    int cy = clip_y;
+    int cw = clip_w;
+    int ch = clip_h;
+
+    if (cx < 0) {
+      cw += cx;
+      cx = 0;
+    }
+    if (cy < 0) {
+      ch += cy;
+      cy = 0;
+    }
+    if (cw < 0) {
+      cw = 0;
+    }
+    if (ch < 0) {
+      ch = 0;
+    }
+    if (cx + cw > tw_i) {
+      cw = tw_i - cx;
+    }
+    if (cy + ch > th_i) {
+      ch = th_i - cy;
+    }
+    if (cw > 0 && ch > 0) {
+      al_set_clipping_rectangle(cx, cy, cw, ch);
+    } else {
+      al_set_clipping_rectangle(0, 0, 0, 0);
+    }
+  }
+  al_draw_indexed_prim(g_vs, NULL, tex, g_idx, (int)index_count,
+                       ALLEGRO_PRIM_TRIANGLE_LIST);
 
   /* Reset clipping to the current target bounds. */
-  target = al_get_target_bitmap();
   al_set_clipping_rectangle(0, 0, al_get_bitmap_width(target),
                             al_get_bitmap_height(target));
   al_set_blender(ALLEGRO_ADD, ALLEGRO_ALPHA, ALLEGRO_INVERSE_ALPHA);
-
-  free(idx);
-  free(vs);
 }
 
-/* Resets the texture table (when the platform is destroyed). */
+/* Resets the texture table and frame buffers (on platform destruction). */
 void nkx_allegro_shutdown(void) {
   int i;
   for (i = 0; i < g_texture_count; ++i) {
@@ -218,4 +332,205 @@ void nkx_allegro_shutdown(void) {
   g_texture_count = 0;
   g_texture_cap = 0;
   g_next_id = 1;
+
+  free(g_vs);
+  g_vs = NULL;
+  g_vs_cap = 0;
+  free(g_idx);
+  g_idx = NULL;
+  g_idx_cap = 0;
+}
+
+/* ---------- window, event queue, vsync ---------- */
+
+/* Hints vertical synchronization to Allegro before display creation. */
+void nkx_allegro_set_vsync(int32_t on) {
+  al_set_new_display_option(ALLEGRO_VSYNC, on != 0 ? 1 : 0, ALLEGRO_SUGGEST);
+}
+
+void *nkx_allegro_queue_create(void) { return (void *)al_create_event_queue(); }
+
+void nkx_allegro_queue_destroy(void *queue) {
+  if (queue != NULL) {
+    al_destroy_event_queue((ALLEGRO_EVENT_QUEUE *)queue);
+  }
+}
+
+void nkx_allegro_queue_register_display(void *queue, void *display) {
+  if (queue != NULL && display != NULL) {
+    al_register_event_source(
+        (ALLEGRO_EVENT_QUEUE *)queue,
+        al_get_display_event_source((ALLEGRO_DISPLAY *)display));
+  }
+}
+
+void nkx_allegro_queue_register_keyboard(void *queue) {
+  if (queue != NULL) {
+    al_register_event_source((ALLEGRO_EVENT_QUEUE *)queue,
+                             al_get_keyboard_event_source());
+  }
+}
+
+void nkx_allegro_queue_register_mouse(void *queue) {
+  if (queue != NULL) {
+    al_register_event_source((ALLEGRO_EVENT_QUEUE *)queue,
+                             al_get_mouse_event_source());
+  }
+}
+
+/* ---------- draining events into a flat buffer ----------
+ *
+ * Slot format (8 x int32), must match the decoder in
+ * NkPlatformAllegro:
+ *   [0] event kind
+ *   [1..7] event fields
+ *
+ * Kinds:
+ *   1 MOVE(x,y), 2 DOWN(button,x,y), 3 UP(button,x,y),
+ *   4 SCROLL(dz,dw), 5 KEY_DOWN(nk_key), 6 KEY_UP(nk_key),
+ *   7 CHAR(codepoint), 8 RESIZE(w,h), 9 CLOSE.
+ *
+ * Key codes — enum nk_keys values (see NkKeys/nkx_enum_assert.c). */
+enum {
+  NKX_EV_MOVE = 1,
+  NKX_EV_DOWN = 2,
+  NKX_EV_UP = 3,
+  NKX_EV_SCROLL = 4,
+  NKX_EV_KEY_DOWN = 5,
+  NKX_EV_KEY_UP = 6,
+  NKX_EV_CHAR = 7,
+  NKX_EV_RESIZE = 8,
+  NKX_EV_CLOSE = 9
+};
+
+#define NKX_EV_STRIDE 8
+
+/* Allegro keycode -> enum nk_keys; -1 — key not needed by Nuklear. */
+static int32_t nkx_key_from_allegro(int kc) {
+  switch (kc) {
+  case ALLEGRO_KEY_LSHIFT:
+  case ALLEGRO_KEY_RSHIFT:
+    return 1; /* NK_KEY_SHIFT */
+  case ALLEGRO_KEY_LCTRL:
+  case ALLEGRO_KEY_RCTRL:
+    return 2; /* NK_KEY_CTRL */
+  case ALLEGRO_KEY_DELETE:
+    return 3; /* NK_KEY_DEL */
+  case ALLEGRO_KEY_ENTER:
+  case ALLEGRO_KEY_PAD_ENTER:
+    return 4; /* NK_KEY_ENTER */
+  case ALLEGRO_KEY_TAB:
+    return 5; /* NK_KEY_TAB */
+  case ALLEGRO_KEY_BACKSPACE:
+    return 6; /* NK_KEY_BACKSPACE */
+  case ALLEGRO_KEY_UP:
+    return 10; /* NK_KEY_UP */
+  case ALLEGRO_KEY_DOWN:
+    return 11; /* NK_KEY_DOWN */
+  case ALLEGRO_KEY_LEFT:
+    return 12; /* NK_KEY_LEFT */
+  case ALLEGRO_KEY_RIGHT:
+    return 13; /* NK_KEY_RIGHT */
+  case ALLEGRO_KEY_ALT:
+  case ALLEGRO_KEY_ALTGR:
+    return 30; /* NK_KEY_ALT */
+  default:
+    return -1;
+  }
+}
+
+/* Allegro mouse button -> enum nk_buttons (0 left, 1 middle, 2 right). */
+static int32_t nkx_button_from_allegro(int b) {
+  switch (b) {
+  case 1:
+    return 0; /* ALLEGRO_MOUSE_BUTTON_LEFT */
+  case 3:
+    return 1; /* ALLEGRO_MOUSE_BUTTON_MIDDLE */
+  case 2:
+    return 2; /* ALLEGRO_MOUSE_BUTTON_RIGHT */
+  default:
+    return -1;
+  }
+}
+
+/* Drains the queue into out (cap slots of 8 int32). Returns the number of
+ * written events; the remainder of the queue will be taken by the next call. */
+int32_t nkx_allegro_poll_events(void *queue, int32_t *out, int32_t cap) {
+  ALLEGRO_EVENT ev;
+  int32_t n = 0;
+
+  if (queue == NULL || out == NULL || cap <= 0) {
+    return 0;
+  }
+
+  while (n < cap && al_get_next_event((ALLEGRO_EVENT_QUEUE *)queue, &ev)) {
+    int32_t *slot = out + (int32_t)n * NKX_EV_STRIDE;
+    int emit = 1;
+    int32_t key;
+
+    memset(slot, 0, sizeof(int32_t) * NKX_EV_STRIDE);
+
+    switch (ev.type) {
+    case ALLEGRO_EVENT_MOUSE_AXES:
+      if (ev.mouse.dz != 0 || ev.mouse.dw != 0) {
+        slot[0] = NKX_EV_SCROLL;
+        slot[1] = (int32_t)ev.mouse.dz;
+        slot[2] = (int32_t)ev.mouse.dw;
+      } else {
+        slot[0] = NKX_EV_MOVE;
+        slot[1] = (int32_t)ev.mouse.x;
+        slot[2] = (int32_t)ev.mouse.y;
+      }
+      break;
+    case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN:
+    case ALLEGRO_EVENT_MOUSE_BUTTON_UP: {
+      int32_t b = nkx_button_from_allegro((int)ev.mouse.button);
+      if (b < 0) {
+        emit = 0;
+      } else {
+        slot[0] = ev.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN ? NKX_EV_DOWN
+                                                             : NKX_EV_UP;
+        slot[1] = b;
+        slot[2] = (int32_t)ev.mouse.x;
+        slot[3] = (int32_t)ev.mouse.y;
+      }
+      break;
+    }
+    case ALLEGRO_EVENT_KEY_DOWN:
+    case ALLEGRO_EVENT_KEY_UP:
+      key = nkx_key_from_allegro((int)ev.keyboard.keycode);
+      if (key < 0) {
+        emit = 0; /* printable characters come via KEY_CHAR */
+      } else {
+        slot[0] =
+            ev.type == ALLEGRO_EVENT_KEY_DOWN ? NKX_EV_KEY_DOWN : NKX_EV_KEY_UP;
+        slot[1] = key;
+      }
+      break;
+    case ALLEGRO_EVENT_KEY_CHAR:
+      if (ev.keyboard.unichar < 32) {
+        emit = 0; /* control characters are handled as keys */
+      } else {
+        slot[0] = NKX_EV_CHAR;
+        slot[1] = (int32_t)ev.keyboard.unichar;
+      }
+      break;
+    case ALLEGRO_EVENT_DISPLAY_CLOSE:
+      slot[0] = NKX_EV_CLOSE;
+      break;
+    case ALLEGRO_EVENT_DISPLAY_RESIZE:
+      slot[0] = NKX_EV_RESIZE;
+      slot[1] = (int32_t)ev.display.width;
+      slot[2] = (int32_t)ev.display.height;
+      break;
+    default:
+      emit = 0;
+      break;
+    }
+
+    if (emit) {
+      ++n;
+    }
+  }
+  return n;
 }

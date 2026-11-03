@@ -9,6 +9,9 @@ signature NK_LAYOUT = sig
   (* Row with even width division: height, cols. *)
   val row_dynamic : NkContext.t -> real -> int -> unit
 
+  (* Row with specified width proportions (fractions of the sum). *)
+  val row : NkContext.t -> real -> real list -> unit
+
   (* Flexible row: begin/push/end. *)
   val row_begin : NkContext.t -> int -> real -> int -> unit
   val row_push : NkContext.t -> real -> unit
