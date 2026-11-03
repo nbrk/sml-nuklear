@@ -67,6 +67,12 @@ structure Tests :> TESTS = struct
           , NkKeys.window_border, NkKeys.window_movable
           , NkKeys.edit_simple, NkKeys.edit_field ]
     in
+      check "keys.f12" (NkKeys.key_f12 = 42);
+      check "keys.filter_hex" (NkKeys.filter_hex = 4);
+      check "keys.glyph_cyrillic" (NkKeys.glyph_cyrillic = 1);
+      check "keys.chart_clicked" (NkKeys.chart_clicked = 2);
+      check "keys.edit_committed" (NkKeys.edit_committed = 16);
+      check "keys.button_double" (NkKeys.button_double = 3);
       check "keys.non_negative" all_positive;
       check "keys.window_flag" (NkKeys.window_border = 1);
       check "keys.text_left" (NkKeys.text_left = 0x11);
@@ -85,6 +91,64 @@ structure Tests :> TESTS = struct
       check "keys.theme_count"
         (NkKeys.theme_dark <> NkKeys.theme_light
          andalso NkKeys.theme_light <> NkKeys.theme_amber)
+    end
+
+  (* Cyrillic in the font atlas: Latin+Cyrillic is baked by default. *)
+  fun test_glyphs () =
+    let
+      val ctx =
+        NkContext.create
+          { font_path = NONE, font_height = 13.0
+          , glyph_ranges = NkKeys.glyph_cyrillic }
+    in
+      check "glyph.latin.A" (NkContext.has_glyph 0x41 ctx);
+      check "glyph.cyr.A" (NkContext.has_glyph 0x410 ctx);
+      check "glyph.cyr.ya" (NkContext.has_glyph 0x42F ctx);
+      check "glyph.cyr.yo" (NkContext.has_glyph 0x401 ctx);
+      check "glyph.cyr.hard_sign" (NkContext.has_glyph 0x42A ctx);
+      (* The Latin glyph range without Cyrillic must not contain Cyrillic "А". *)
+      let
+        val latin =
+          NkContext.create
+            { font_path = NONE, font_height = 13.0
+            , glyph_ranges = NkKeys.glyph_default }
+      in
+        check "glyph.default.no_cyr" (not (NkContext.has_glyph 0x410 latin));
+        NkContext.destroy latin
+      end;
+      NkContext.destroy ctx
+    end
+
+  (* Cyrillic in the edit field: the frame with edit_string must not crash and must not
+   * report a change to an untouched string. MLton forbids non-ASCII in
+   * literals, so the string is assembled from UTF-8 bytes. *)
+  fun test_cyrillic_edit () =
+    let
+      val ctx =
+        NkContext.create
+          { font_path = NONE, font_height = 13.0
+          , glyph_ranges = NkKeys.glyph_cyrillic }
+      (* "Привет" is Russian for "Hello" — UTF-8. *)
+      val text = "\208\159\209\128\208\184\208\178\208\181\209\130"
+      val () = NkContext.begin_input ctx
+      val () = NkContext.end_input ctx
+      val rect = NkRect.make { x = 0.0, y = 0.0, w = 200.0, h = 120.0 }
+      val _ =
+        NkWindow.begin
+          { title = "cyr"
+          , rect = rect
+          , flags = NkKeys.window_border + NkKeys.window_title }
+          ctx
+      val () = NkLayout.row_dynamic ctx 24.0 1
+      val () = NkWidget.label text NkKeys.text_left ctx
+      val () = NkLayout.row_dynamic ctx 24.0 1
+      val edited =
+        NkEdit.edit_string { flags = NkKeys.edit_field, max_len = 64 } text ctx
+    in
+      check "cyr.label" true;
+      check "cyr.edit.unchanged" (edited = NONE);
+      NkWindow.end_ ctx;
+      NkContext.destroy ctx
     end
 
   (* One frame of a window without a platform: begin/end and input. *)
@@ -106,7 +170,10 @@ structure Tests :> TESTS = struct
   (* Smoke test of the kernel without a window: context, atlas, frame, close, destroy. *)
   fun test_context () =
     let
-      val ctx = NkContext.create { font_path = NONE, font_height = 13.0 }
+      val ctx =
+        NkContext.create
+          { font_path = NONE, font_height = 13.0
+          , glyph_ranges = NkKeys.glyph_cyrillic }
       val size = NkContext.atlas_size ctx
       val () = check "context.atlas.width" (#width size > 0)
       val () = check "context.atlas.height" (#height size > 0)
@@ -129,6 +196,8 @@ structure Tests :> TESTS = struct
       val () = test_rect ()
       val () = test_event ()
       val () = test_keys ()
+      val () = test_glyphs ()
+      val () = test_cyrillic_edit ()
       val () = test_context ()
       val n = ! failures
     in

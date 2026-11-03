@@ -6,6 +6,16 @@
  *)
 
 signature NK_VALUE = sig
+  (* Multi-channel chart: the first channel is slot 0, the rest — add_slot.
+   * channels — series; kind — NkKeys.chart_lines / chart_column. min/max —
+   * shared range. Returns the bit mask NkKeys.chart_hovering and
+   * NkKeys.chart_clicked. *)
+  val chart :
+    { min : real
+    , max : real
+    , channels : { kind : int, values : real list } list
+    } -> NkContext.t -> int
+
   (* Real value slider. *)
   val slider_real :
     { min : real, max : real, step : real } -> real -> NkContext.t -> real option

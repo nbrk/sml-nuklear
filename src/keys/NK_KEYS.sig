@@ -22,7 +22,38 @@ signature NK_KEYS = sig
   val key_down : int
   val key_left : int
   val key_right : int
+
+  (* Text and navigation shortcuts. *)
+  val key_text_insert_mode : int
+  val key_text_replace_mode : int
+  val key_text_reset_mode : int
+  val key_text_line_start : int
+  val key_text_line_end : int
+  val key_text_start : int
+  val key_text_end : int
+  val key_text_undo : int
+  val key_text_redo : int
+  val key_text_select_all : int
+  val key_text_word_left : int
+  val key_text_word_right : int
+  val key_scroll_start : int
+  val key_scroll_end : int
+  val key_scroll_down : int
+  val key_scroll_up : int
+
   val key_alt : int
+  val key_f1 : int
+  val key_f2 : int
+  val key_f3 : int
+  val key_f4 : int
+  val key_f5 : int
+  val key_f6 : int
+  val key_f7 : int
+  val key_f8 : int
+  val key_f9 : int
+  val key_f10 : int
+  val key_f11 : int
+  val key_f12 : int
 
   (* Text alignment of enum nk_text_alignment. *)
   val text_left : int
@@ -58,6 +89,28 @@ signature NK_KEYS = sig
   val edit_no_horizontal_scroll : int
   val edit_always_insert_mode : int
 
+  (* Editing events (bitmask of NkEdit.edit_string result). *)
+  val edit_active : int
+  val edit_inactive : int
+  val edit_activated : int
+  val edit_deactivated : int
+  val edit_committed : int
+
+  (* Input filters for NkEdit.edit_string. *)
+  val filter_default : int
+  val filter_ascii : int
+  val filter_float : int
+  val filter_decimal : int
+  val filter_hex : int
+  val filter_oct : int
+  val filter_binary : int
+
+  (* Glyph ranges for NkContext.create. *)
+  val glyph_default : int
+  val glyph_cyrillic : int
+  val glyph_chinese : int
+  val glyph_korean : int
+
   (* Layout format of enum nk_layout_format. *)
   val layout_dynamic : int
   val layout_static : int
@@ -73,6 +126,18 @@ signature NK_KEYS = sig
   (* Chart type of enum nk_chart_type. *)
   val chart_lines : int
   val chart_column : int
+
+  (* Chart event flags of enum nk_chart_event. *)
+  val chart_hovering : int
+  val chart_clicked : int
+
+  (* Mouse buttons of enum nk_buttons. *)
+  val button_left : int
+  val button_middle : int
+  val button_right : int
+  val button_double : int
+  val button_x1 : int
+  val button_x2 : int
 
   (* Color picker format of enum nk_color_format. *)
   val color_rgb : int

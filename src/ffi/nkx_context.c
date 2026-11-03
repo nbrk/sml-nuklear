@@ -17,18 +17,44 @@ static const struct nk_draw_vertex_layout_element nkx_vertex_layout[] = {
     {NK_VERTEX_COLOR, NK_FORMAT_R8G8B8A8, offsetof(nkx_vertex, r)},
     {NK_VERTEX_LAYOUT_END}};
 
+/* Codepoint set by NkKeys.glyph_* identifier.
+ * 0 default (Latin-1), 1 cyrillic, 2 chinese, 3 korean. */
+static const nk_rune *nkx_glyph_ranges_of(int32_t kind) {
+  switch (kind) {
+  case 1:
+    return nk_font_cyrillic_glyph_ranges();
+  case 2:
+    return nk_font_chinese_glyph_ranges();
+  case 3:
+    return nk_font_korean_glyph_ranges();
+  default:
+    return nk_font_default_glyph_ranges();
+  }
+}
+
+/* Font config with the current glyph range. nk_font_config() is copied
+ * by Nuklear, but range must point to a live array (it is static). */
+static struct nk_font_config nkx_font_cfg(const nkx_ctx *c, float height) {
+  struct nk_font_config cfg = nk_font_config(height);
+  if (c->glyph_ranges != NULL) {
+    cfg.range = c->glyph_ranges;
+  }
+  return cfg;
+}
+
 /* Starts the atlas and adds a font of height height from a file or
  * built-in (path == NULL). Returns 1 on success. */
 static int nkx_atlas_begin(nkx_ctx *c, const char *path, float height) {
   struct nk_font *f;
+  struct nk_font_config cfg = nkx_font_cfg(c, height);
   nk_font_atlas_init_default(&c->atlas);
   nk_font_atlas_begin(&c->atlas);
   /* add_default/add_from_file return a font but do NOT populate
    * atlas.default_font — it must be stored ourselves. */
   if (path != NULL) {
-    f = nk_font_atlas_add_from_file(&c->atlas, path, height, NULL);
+    f = nk_font_atlas_add_from_file(&c->atlas, path, height, &cfg);
   } else {
-    f = nk_font_atlas_add_default(&c->atlas, height, NULL);
+    f = nk_font_atlas_add_default(&c->atlas, height, &cfg);
   }
   if (f == NULL) {
     nk_font_atlas_clear(&c->atlas);
@@ -84,16 +110,29 @@ static int nkx_atlas_finalize(nkx_ctx *c) {
 
 /* Two-phase creation: begin + add_font* + finalize.
  * The one-phase create is kept for compatibility (one font). */
-void *nkx_context_create_pending(const char *font_path, float font_height) {
+void *nkx_context_create_pending(const char *font_path, float font_height,
+                                 int32_t glyph_kind) {
   nkx_ctx *c = (nkx_ctx *)calloc(1, sizeof(nkx_ctx));
   if (c == NULL) {
     return NULL;
   }
+  c->glyph_ranges = nkx_glyph_ranges_of(glyph_kind);
   if (!nkx_atlas_begin(c, font_path, font_height)) {
     free(c);
     return NULL;
   }
   return (void *)c;
+}
+
+/* Selects the atlas codepoint set. Call before finalize/font creation.
+ * kind: 0 default, 1 cyrillic, 2 chinese, 3 korean. */
+int32_t nkx_context_set_glyph_ranges(void *p, int32_t kind) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || c->has_font || c->font_count > 0) {
+    return 0;
+  }
+  c->glyph_ranges = nkx_glyph_ranges_of(kind);
+  return 1;
 }
 
 /* Adds an additional typeface to the not-yet-baked atlas.
@@ -102,13 +141,15 @@ int32_t nkx_context_add_font(void *p, const char *font_path,
                              float font_height) {
   nkx_ctx *c = (nkx_ctx *)p;
   struct nk_font *f;
+  struct nk_font_config cfg;
   if (c == NULL || c->has_font || c->font_count >= NKX_MAX_FONTS) {
     return -1;
   }
+  cfg = nkx_font_cfg(c, font_height);
   if (font_path != NULL) {
-    f = nk_font_atlas_add_from_file(&c->atlas, font_path, font_height, NULL);
+    f = nk_font_atlas_add_from_file(&c->atlas, font_path, font_height, &cfg);
   } else {
-    f = nk_font_atlas_add_default(&c->atlas, font_height, NULL);
+    f = nk_font_atlas_add_default(&c->atlas, font_height, &cfg);
   }
   if (f == NULL) {
     return -1;
@@ -128,8 +169,9 @@ int32_t nkx_context_finalize(void *p) {
 
 /* Creates a context with a single font. font_path == NULL — built-in.
  * Returns NULL on failure. */
-void *nkx_context_create(const char *font_path, float font_height) {
-  void *p = nkx_context_create_pending(font_path, font_height);
+void *nkx_context_create(const char *font_path, float font_height,
+                         int32_t glyph_kind) {
+  void *p = nkx_context_create_pending(font_path, font_height, glyph_kind);
   nkx_ctx *c = (nkx_ctx *)p;
   if (c == NULL) {
     return NULL;
@@ -210,6 +252,23 @@ void nkx_context_set_font(void *p, int32_t index) {
   if (c->initialized) {
     nk_style_set_font(&c->ctx, &c->font->handle);
   }
+}
+
+/* Whether the active font has a glyph for the codepoint (1/0). Used to verify
+ * that the atlas is baked with the required set (e.g., Cyrillic). */
+int32_t nkx_context_has_glyph(void *p, int32_t codepoint) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  const struct nk_font_glyph *g;
+  if (c == NULL || c->font == NULL) {
+    return 0;
+  }
+  /* nk_font_find_glyph returns a fallback glyph if the codepoint is absent,
+   * so we check the codepoint itself. */
+  g = nk_font_find_glyph(c->font, (nk_rune)codepoint);
+  if (g == NULL || g->codepoint != (nk_rune)codepoint) {
+    return 0;
+  }
+  return 1;
 }
 
 /* Height of the active font in pixels. */

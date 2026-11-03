@@ -34,6 +34,8 @@ typedef struct nkx_ctx {
   struct nk_font *fonts[NKX_MAX_FONTS]; /* owned by the atlas */
   int font_count;
   struct nk_font *font; /* current font; always one of fonts[] */
+  /* Set of codepoints baked into the atlas. Default — Latin + Cyrillic. */
+  const nk_rune *glyph_ranges;
   const void *atlas_pixels;
   int atlas_width;
   int atlas_height;

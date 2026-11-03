@@ -71,6 +71,10 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
         then ()
         else indices := Word16Array.array (Int.max (n, 2048), 0w0)
 
+    (* Resize handler: a mutable field inside the instance closure. *)
+    val resize_handler =
+      ref (NONE : ({ width : int, height : int } -> unit) option)
+
     fun feed ctx event =
       case event of
         NkEvent.MOUSE_MOVE { x, y } =>
@@ -98,7 +102,10 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
             (fn p => nkx_input_key (p, Int32.fromInt key, Int32.fromInt 0))
       | NkEvent.CHAR code =>
           NkContext.use ctx (fn p => nkx_input_unicode (p, Int32.fromInt code))
-      | NkEvent.RESIZE _ => ()
+      | NkEvent.RESIZE { width, height } =>
+          (case ! resize_handler of
+             SOME f => f { width = width, height = height }
+           | NONE => ())
       | NkEvent.CLOSE => ()
 
     (* Baking the atlas and creating the texture via the platform. *)
@@ -176,23 +183,43 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
      * hinting, so below about 13 px it is no longer legible. *)
 
     fun create { width, height, title, font_path, font_height } =
-      create_with_fonts
+      create_with_glyphs
+        { width = width, height = height, title = title
+        , font_path = font_path, font_height = font_height
+        , glyph_ranges = NkKeys.glyph_cyrillic
+        }
+
+    and create_with_glyphs
+          { width, height, title, font_path, font_height, glyph_ranges } =
+      create_with_fonts_and_glyphs
         { width = width, height = height, title = title
         , fonts = [ { path = font_path, height = font_height } ]
+        , glyph_ranges = glyph_ranges
         }
 
     and create_with_fonts { width, height, title, fonts } =
+      create_with_fonts_and_glyphs
+        { width = width, height = height, title = title
+        , fonts = fonts
+        , glyph_ranges = NkKeys.glyph_cyrillic
+        }
+
+    and create_with_fonts_and_glyphs
+          { width, height, title, fonts, glyph_ranges } =
       let
         val platform = P.create { width = width, height = height, title = title }
         val context =
           case fonts of
             [] =>
-              NkContext.create { font_path = NONE, font_height = 13.0 }
+              NkContext.create
+                { font_path = NONE, font_height = 13.0
+                , glyph_ranges = glyph_ranges }
           | first :: rest =>
               let
                 val ctx =
                   NkContext.create_pending
-                    { font_path = #path first, font_height = #height first }
+                    { font_path = #path first, font_height = #height first
+                    , glyph_ranges = glyph_ranges }
                 val () =
                   List.app
                     (fn f =>
@@ -205,6 +232,7 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
               in
                 ctx
               end
+        val () = P.attach_context platform (NkContext.use context (fn p => p))
         val () = bake_font platform context
       in
         { platform = platform, context = context }
@@ -221,6 +249,8 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
 
     fun pump_input (b : t) =
       List.app (feed (#context b)) (P.poll_events (#platform b))
+
+    fun set_resize_handler handler (_ : t) = resize_handler := handler
 
     fun render (b : t) = draw_commands (#platform b) (#context b)
 

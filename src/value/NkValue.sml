@@ -27,6 +27,20 @@ structure NkValue :> NK_VALUE = struct
         : MLton.Pointer.t * Int32.int * Real32Array.array * Int32.int
           * Int32.int -> unit;
 
+    val nkx_value_chart_begin =
+      _import "nkx_value_chart_begin"
+        : MLton.Pointer.t * Int32.int * Int32.int * Real32.real * Real32.real
+          -> Int32.int;
+    val nkx_value_chart_add_slot =
+      _import "nkx_value_chart_add_slot"
+        : MLton.Pointer.t * Int32.int * Int32.int * Real32.real * Real32.real
+          -> unit;
+    val nkx_value_chart_push_slot =
+      _import "nkx_value_chart_push_slot"
+        : MLton.Pointer.t * Real32.real * Int32.int -> Int32.int;
+    val nkx_value_chart_end =
+      _import "nkx_value_chart_end" : MLton.Pointer.t -> unit;
+
     val nkx_widget_combo_begin =
       _import "nkx_widget_combo_begin"
         : MLton.Pointer.t * string * Real32.real * Real32.real -> Int32.int;
@@ -114,7 +128,76 @@ structure NkValue :> NK_VALUE = struct
         if changed then SOME result else NONE
       end
 
-    fun plot { kind, values, offset } ctx =
+    fun chart
+          { min = lo, max = hi
+          , channels = chans : { kind : int, values : real list } list
+          } ctx =
+      case chans of
+        [] => 0
+      | first :: rest =>
+          let
+            val count = List.length (#values first)
+            val opened =
+              count > 0
+              andalso
+              NkContext.use ctx
+                (fn ptr =>
+                  Int32.toInt
+                    (nkx_value_chart_begin
+                       ( ptr, Int32.fromInt (#kind first), Int32.fromInt count
+                       , r32 lo, r32 hi ))
+                  <> 0)
+            val () =
+              if not opened
+                then ()
+                else
+                  List.app
+                    (fn ch =>
+                       NkContext.use ctx
+                         (fn ptr =>
+                           nkx_value_chart_add_slot
+                             ( ptr, Int32.fromInt (#kind ch)
+                             , Int32.fromInt count, r32 lo, r32 hi )))
+                    rest
+
+            (* Feeds the channel's points and ORs this channel's event flags. *)
+            fun push_slot slot values acc0 =
+              List.foldl
+                (fn (v, acc) =>
+                   let
+                     val f =
+                       Int32.toInt
+                         (NkContext.use ctx
+                            (fn ptr =>
+                              nkx_value_chart_push_slot
+                                (ptr, r32 v, Int32.fromInt slot)))
+                   in
+                     Word32.toInt
+                       (Word32.orb (Word32.fromInt acc, Word32.fromInt f))
+                   end)
+                acc0 values
+
+            fun loop i acc args =
+              case args of
+                [] => acc
+                | ch :: tl =>
+                    loop (i + 1) (push_slot i (#values ch) acc) tl
+
+            val flags =
+              if not opened
+                then 0
+                else
+                  let
+                    val bits = loop 0 0 chans
+                  in
+                    ( NkContext.use ctx nkx_value_chart_end
+                    ; bits )
+                  end
+          in
+            flags
+          end
+
+    and plot { kind, values, offset } ctx =
       let
         val arr = Real32Array.fromList (List.map r32 values)
         val count = Real32Array.length arr

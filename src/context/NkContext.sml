@@ -5,10 +5,14 @@ structure NkContext :> NK_CONTEXT = struct
 
   local
     val nkx_context_create =
-      _import "nkx_context_create" : MLton.Pointer.t * Real32.real -> MLton.Pointer.t;
+      _import "nkx_context_create"
+        : MLton.Pointer.t * Real32.real * Int32.int -> MLton.Pointer.t;
     val nkx_context_create_pending =
       _import "nkx_context_create_pending"
-        : MLton.Pointer.t * Real32.real -> MLton.Pointer.t;
+        : MLton.Pointer.t * Real32.real * Int32.int -> MLton.Pointer.t;
+    val nkx_context_set_glyph_ranges =
+      _import "nkx_context_set_glyph_ranges"
+        : MLton.Pointer.t * Int32.int -> Int32.int;
     val nkx_context_add_font =
       _import "nkx_context_add_font"
         : MLton.Pointer.t * MLton.Pointer.t * Real32.real -> Int32.int;
@@ -18,6 +22,8 @@ structure NkContext :> NK_CONTEXT = struct
       _import "nkx_context_set_font" : MLton.Pointer.t * Int32.int -> unit;
     val nkx_context_font_height =
       _import "nkx_context_font_height" : MLton.Pointer.t -> Real32.real;
+    val nkx_context_has_glyph =
+      _import "nkx_context_has_glyph" : MLton.Pointer.t * Int32.int -> Int32.int;
     val nkx_context_destroy =
       _import "nkx_context_destroy" : MLton.Pointer.t -> unit;
     val nkx_context_atlas_pixels =
@@ -49,23 +55,32 @@ structure NkContext :> NK_CONTEXT = struct
             result
           end
 
-    fun create { font_path, font_height } =
+    fun create { font_path, font_height, glyph_ranges } =
       let
         val result =
           with_path font_path
-            (fn ptr => nkx_context_create (ptr, r32 font_height))
+            (fn ptr =>
+               nkx_context_create (ptr, r32 font_height, Int32.fromInt glyph_ranges))
       in
         AlFfi.wrap (fn () => NkError.check_ptr result) nkx_context_destroy
       end
 
-    fun create_pending { font_path, font_height } =
+    fun create_pending { font_path, font_height, glyph_ranges } =
       let
         val result =
           with_path font_path
-            (fn ptr => nkx_context_create_pending (ptr, r32 font_height))
+            (fn ptr =>
+               nkx_context_create_pending
+                 (ptr, r32 font_height, Int32.fromInt glyph_ranges))
       in
         AlFfi.wrap (fn () => NkError.check_ptr result) nkx_context_destroy
       end
+
+    fun set_glyph_ranges kind ctx =
+      AlFfi.use ctx
+        (fn ptr =>
+           Int32.toInt (nkx_context_set_glyph_ranges (ptr, Int32.fromInt kind))
+           <> 0)
 
     fun add_font { font_path, font_height } ctx =
       AlFfi.use ctx
@@ -88,6 +103,12 @@ structure NkContext :> NK_CONTEXT = struct
 
     fun font_height ctx =
       AlFfi.from_real32 (AlFfi.use ctx nkx_context_font_height)
+
+    fun has_glyph codepoint ctx =
+      Int32.toInt
+        (AlFfi.use ctx
+           (fn ptr => nkx_context_has_glyph (ptr, Int32.fromInt codepoint)))
+      <> 0
 
     val destroy = AlFfi.destroy
     val is_closed = AlFfi.is_closed

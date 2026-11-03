@@ -15,6 +15,7 @@
 
 #include "nkx.h"
 #include "nkx_draw.h"
+#include "nkx_internal.h"
 
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_primitives.h>
@@ -34,6 +35,11 @@ static nkx_texture_slot *g_textures = NULL;
 static int g_texture_count = 0;
 static int g_texture_cap = 0;
 static int g_next_id = 1;
+
+/* Display that must be acknowledged on ALLEGRO_EVENT_DISPLAY_RESIZE and to
+ * which the clipboard is attached. One instance per process — just like the table
+ * textures above. */
+static ALLEGRO_DISPLAY *g_display = NULL;
 
 /* Registers a bitmap and returns an identifier (0 on failure). */
 static int nkx_texture_register(ALLEGRO_BITMAP *bitmap) {
@@ -343,6 +349,7 @@ void nkx_allegro_draw(const void *vertices, int32_t vertex_count,
 /* Resets the texture table and frame buffers (on platform destruction). */
 void nkx_allegro_shutdown(void) {
   int i;
+  g_display = NULL;
   for (i = 0; i < g_texture_count; ++i) {
     al_destroy_bitmap(g_textures[i].bitmap);
   }
@@ -367,6 +374,68 @@ void nkx_allegro_set_vsync(int32_t on) {
   al_set_new_display_option(ALLEGRO_VSYNC, on != 0 ? 1 : 0, ALLEGRO_SUGGEST);
 }
 
+/* ---------- clipboard for the edit field ----------
+ *
+ * Nuklear expects copy/paste plugins in ctx.clip. We implement them here: this is
+ * the only place where both nk_context (via nkx_ctx) and the display
+ * Allegro are available. SML attaches them to the context by calling
+ * nkx_allegro_attach_clipboard.
+ */
+
+static void nkx_allegro_clip_copy(nk_handle userdata, const char *text,
+                                  int len) {
+  char *buffer;
+  (void)userdata;
+  if (g_display == NULL || text == NULL || len < 0) {
+    return;
+  }
+  buffer = (char *)malloc((size_t)len + 1u);
+  if (buffer == NULL) {
+    return;
+  }
+  memcpy(buffer, text, (size_t)len);
+  buffer[len] = '\0';
+  (void)al_set_clipboard_text(g_display, buffer);
+  free(buffer);
+}
+
+static void nkx_allegro_clip_paste(nk_handle userdata,
+                                   struct nk_text_edit *edit) {
+  char *text;
+  (void)userdata;
+  if (g_display == NULL || edit == NULL) {
+    return;
+  }
+  text = al_get_clipboard_text(g_display);
+  if (text != NULL) {
+    nk_textedit_paste(edit, text, (int)strlen(text));
+    al_free(text);
+  }
+}
+
+/* Attaches the clipboard plugins to the Nuklear context. */
+void nkx_allegro_attach_clipboard(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return;
+  }
+  c->ctx.clip.userdata = nk_handle_ptr(c);
+  c->ctx.clip.copy = nkx_allegro_clip_copy;
+  c->ctx.clip.paste = nkx_allegro_clip_paste;
+}
+
+/* Allows/disallows window resizing. Call before creating the
+ * display: the flag is applied in al_create_display. */
+void nkx_allegro_set_resizable(int32_t on) {
+  int flags = al_get_new_display_flags();
+  if (on != 0) {
+    flags |= ALLEGRO_RESIZABLE;
+  } else {
+    flags &= ~ALLEGRO_RESIZABLE;
+  }
+  al_set_new_display_flags(flags);
+}
+
 void *nkx_allegro_queue_create(void) { return (void *)al_create_event_queue(); }
 
 void nkx_allegro_queue_destroy(void *queue) {
@@ -377,6 +446,7 @@ void nkx_allegro_queue_destroy(void *queue) {
 
 void nkx_allegro_queue_register_display(void *queue, void *display) {
   if (queue != NULL && display != NULL) {
+    g_display = (ALLEGRO_DISPLAY *)display;
     al_register_event_source(
         (ALLEGRO_EVENT_QUEUE *)queue,
         al_get_display_event_source((ALLEGRO_DISPLAY *)display));
@@ -538,6 +608,11 @@ int32_t nkx_allegro_poll_events(void *queue, int32_t *out, int32_t cap) {
       slot[0] = NKX_EV_CLOSE;
       break;
     case ALLEGRO_EVENT_DISPLAY_RESIZE:
+      /* Without confirmation, Allegro blocks further resizing and the window
+       * "gets stuck". We confirm and report the new sizes upward. */
+      if (g_display != NULL) {
+        al_acknowledge_resize(g_display);
+      }
       slot[0] = NKX_EV_RESIZE;
       slot[1] = (int32_t)ev.display.width;
       slot[2] = (int32_t)ev.display.height;

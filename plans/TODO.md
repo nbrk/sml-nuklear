@@ -107,7 +107,26 @@ Execution order is topological. Each item is one verifiable result.
 - [x] Port of `example/extended.c` with icons, images, popup, menus and
       pie menu (assets in `example/assets/`).
 
+## API coverage (done)
+
+- [x] Cyrillic: `nk_font_cyrillic_glyph_ranges`, `NkContext.set_glyph_ranges`,
+      `NkKeys.glyph_*`; Latin+Cyrillic is used by default.
+- [x] Window resize: flag `ALLEGRO_RESIZABLE`, `al_acknowledge_resize` on
+      `DISPLAY_RESIZE`, event `NkEvent.RESIZE` (no longer lost).
+- [x] Text input: filters `nk_filter_*` (`NkEdit.edit_string_filtered`),
+      `edit_focus`/`edit_unfocus`, clipboard (`nkx_allegro_attach_clipboard`).
+      Result is returned when the string actually changes, not only on `NK_EDIT_ACTIVE`.
+- [x] Charts: `nk_chart_begin/add_slot/push_slot/end` — `NkValue.chart`,
+      flags `NkKeys.chart_hovering/chart_clicked`.
+- [x] Removed dead code: image combo (without signature), unused.
+- [x] `NkContext.has_glyph` — check for glyph presence (Cyrillic etc.).
+- [x] Demo: 1040×880 window, moving sparkline, Cyrillic in labels and
+      text field.
+- [x] Cyrillic tests: `test_glyphs` (glyph presence in the atlas) and
+      `test_cyrillic_edit` (label + text field in the frame).
+
 ## Next steps
 
 - [ ] IME, system cursor, DPI.
-- [ ] Links (`nk_link_*`), knobs, mouse gestures (double-click).
+- [ ] Links (`nk_link_*`), knobs, toggle, drag, `nk_draw_list_*`.
+- [ ] `nk_style_push/pop_*`, cursors, `nk_window_set_*`/`is_*`.

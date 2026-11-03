@@ -47,6 +47,10 @@ signature NK_PLATFORM = sig
   (* Destroys a texture by identifier. Idempotent. *)
   val destroy_texture : int -> t -> unit
 
+  (* Binds the platform clipboard to the Nuklear context (ctx —
+   * opaque pointer). Needed for Ctrl+C/Ctrl+V in NkEdit. *)
+  val attach_context : t -> MLton.Pointer.t -> unit
+
   (* Fills the current drawing target with color 0..255. *)
   val clear : { r : int, g : int, b : int, a : int } -> t -> unit
 

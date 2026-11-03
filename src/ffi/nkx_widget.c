@@ -403,36 +403,6 @@ int32_t nkx_widget_menu_item_image_label(void *p, int32_t id, const char *title,
              : 0;
 }
 
-/* Combo with an image in the header. With 1, nkx_widget_combo_end is needed. */
-int32_t nkx_widget_combo_begin_image_label(void *p, const char *selected,
-                                           int32_t id, float w, float h) {
-  nkx_ctx *c = (nkx_ctx *)p;
-  int r;
-  if (c == NULL) {
-    return 0;
-  }
-  r = nk_combo_begin_image_label(&c->ctx, selected, nkx_image_of(id),
-                                 nk_vec2(w, h));
-  if (r) {
-    nkx_popup_ensure_row(c);
-  }
-  return r ? 1 : 0;
-}
-
-/* Combo item with an image. */
-int32_t nkx_widget_combo_item_image_label(void *p, int32_t id,
-                                          const char *label, int32_t align) {
-  nkx_ctx *c = (nkx_ctx *)p;
-  if (c == NULL) {
-    return 0;
-  }
-  nkx_popup_ensure_row(c);
-  return nk_combo_item_image_label(&c->ctx, nkx_image_of(id), label,
-                                   (nk_flags)align)
-             ? 1
-             : 0;
-}
-
 /* ---------- popup / contextual / tooltip ---------- */
 
 /* Popup window. When 1, nkx_popup_end is required. */
@@ -740,18 +710,94 @@ void nkx_value_plot(void *p, int32_t type, const float *values, int32_t count,
   nk_plot(&c->ctx, (enum nk_chart_type)type, values, (int)count, (int)offset);
 }
 
+/* ---------- multi-channel chart ----------
+ * Chart with multiple series: begin -> (add_slot) -> push_slot* -> end.
+ * Returned flags are a bitmask of NK_CHART_HOVERING/CLICKED across all
+ * channels. */
+
+/* Opens a chart. count — number of points in each series, min/max — range.
+ * 1 — the chart is open and requires nkx_value_chart_end. */
+int32_t nkx_value_chart_begin(void *p, int32_t type, int32_t count, float min,
+                              float max) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || count <= 0) {
+    return 0;
+  }
+  return nk_chart_begin(&c->ctx, (enum nk_chart_type)type, (int)count, min, max)
+             ? 1
+             : 0;
+}
+
+/* Adds another channel. Call after begin and before push. */
+void nkx_value_chart_add_slot(void *p, int32_t type, int32_t count, float min,
+                              float max) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL && count > 0) {
+    nk_chart_add_slot(&c->ctx, (enum nk_chart_type)type, (int)count, min, max);
+  }
+}
+
+/* Adds a point to channel slot. Returns NK_CHART_* flags. */
+int32_t nkx_value_chart_push_slot(void *p, float value, int32_t slot) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return (int32_t)nk_chart_push_slot(&c->ctx, value, (int)slot);
+}
+
+/* Adds a point to channel zero. */
+int32_t nkx_value_chart_push(void *p, float value) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return (int32_t)nk_chart_push(&c->ctx, value);
+}
+
+/* Closes the chart. */
+void nkx_value_chart_end(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_chart_end(&c->ctx);
+  }
+}
+
 /* ---------- string editing ---------- */
+
+/* Input filter by identifier from NkKeys (nkx_filter_*). */
+static nk_plugin_filter nkx_filter_of(int32_t kind) {
+  switch (kind) {
+  case 1:
+    return nk_filter_ascii;
+  case 2:
+    return nk_filter_float;
+  case 3:
+    return nk_filter_decimal;
+  case 4:
+    return nk_filter_hex;
+  case 5:
+    return nk_filter_oct;
+  case 6:
+    return nk_filter_binary;
+  default:
+    return nk_filter_default;
+  }
+}
 
 /* Copies the string to a buffer, lets Nuklear edit it, and returns
  * the new string (allocated by nkx_alloc, freed by nkx_free) on change.
  * NULL — no changes or allocation error.
+ *
+ * State is returned upon content change, not only while the field
+ * is active: otherwise the last input was lost at the moment of focus loss (e.g.,
+ * when moving to the next field via Tab/Enter).
  */
-void *nkx_edit_string(void *p, const char *text, int32_t max_len,
-                      int32_t flags) {
+void *nkx_edit_string(void *p, const char *text, int32_t max_len, int32_t flags,
+                      int32_t filter) {
   nkx_ctx *c = (nkx_ctx *)p;
   char *buffer;
   int len;
-  nk_flags result;
   char *out;
 
   if (c == NULL || max_len <= 0) {
@@ -768,9 +814,9 @@ void *nkx_edit_string(void *p, const char *text, int32_t max_len,
   memcpy(buffer, text, (size_t)len);
   buffer[len] = '\0';
 
-  result = nk_edit_string_zero_terminated(&c->ctx, (nk_flags)flags, buffer,
-                                          max_len, nk_filter_default);
-  if ((result & NK_EDIT_ACTIVE) == 0) {
+  (void)nk_edit_string_zero_terminated(&c->ctx, (nk_flags)flags, buffer,
+                                       max_len, nkx_filter_of(filter));
+  if (strcmp(buffer, text) == 0) {
     nkx_free(buffer);
     return NULL;
   }
@@ -778,4 +824,20 @@ void *nkx_edit_string(void *p, const char *text, int32_t max_len,
   out = (char *)nkx_strdup_len(buffer, (uint32_t)strlen(buffer));
   nkx_free(buffer);
   return out;
+}
+
+/* Moves focus to the last declared edit widget. */
+void nkx_edit_focus(void *p, int32_t flags) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_edit_focus(&c->ctx, (nk_flags)flags);
+  }
+}
+
+/* Removes focus from the active edit field. */
+void nkx_edit_unfocus(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_edit_unfocus(&c->ctx);
+  }
 }

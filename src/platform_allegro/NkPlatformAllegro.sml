@@ -39,6 +39,10 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
       _import "nkx_allegro_texture_destroy" : Int32.int -> unit;
     val nkx_allegro_shutdown = _import "nkx_allegro_shutdown" : unit -> unit;
     val nkx_allegro_set_vsync = _import "nkx_allegro_set_vsync" : Int32.int -> unit;
+    val nkx_allegro_set_resizable =
+      _import "nkx_allegro_set_resizable" : Int32.int -> unit;
+    val nkx_allegro_attach_clipboard =
+      _import "nkx_allegro_attach_clipboard" : MLton.Pointer.t -> unit;
     val nkx_allegro_queue_create =
       _import "nkx_allegro_queue_create" : unit -> MLton.Pointer.t;
     val nkx_allegro_queue_destroy =
@@ -119,6 +123,9 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
         (* We hint vsync before creating the display; when dragging a window
          * this eliminates extra frames and noticeably reduces load. *)
         val () = nkx_allegro_set_vsync 1
+        (* The window can be resized with the mouse; new sizes arrive via the
+         * RESIZE event (Allegro requires al_acknowledge_resize — see nkx_allegro.c). *)
+        val () = nkx_allegro_set_resizable 1
         val system = AlSystem.init ()
         val () = AlSystem.install_keyboard system
         val () = AlSystem.install_mouse system
@@ -215,6 +222,11 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
     fun destroy_texture id (platform : t) =
       let val _ = platform in
         nkx_allegro_texture_destroy (Int32.fromInt id)
+      end
+
+    fun attach_context (platform : t) ctx_ptr =
+      let val _ = platform in
+        nkx_allegro_attach_clipboard ctx_ptr
       end
 
     fun clear { r, g, b, a } (platform : t) =

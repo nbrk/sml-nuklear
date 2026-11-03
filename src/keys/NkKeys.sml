@@ -16,7 +16,38 @@ structure NkKeys :> NK_KEYS = struct
   val key_down = 11
   val key_left = 12
   val key_right = 13
+
+  (* Text shortcuts of enum nk_keys. *)
+  val key_text_insert_mode = 14
+  val key_text_replace_mode = 15
+  val key_text_reset_mode = 16
+  val key_text_line_start = 17
+  val key_text_line_end = 18
+  val key_text_start = 19
+  val key_text_end = 20
+  val key_text_undo = 21
+  val key_text_redo = 22
+  val key_text_select_all = 23
+  val key_text_word_left = 24
+  val key_text_word_right = 25
+  val key_scroll_start = 26
+  val key_scroll_end = 27
+  val key_scroll_down = 28
+  val key_scroll_up = 29
+
   val key_alt = 30
+  val key_f1 = 31
+  val key_f2 = 32
+  val key_f3 = 33
+  val key_f4 = 34
+  val key_f5 = 35
+  val key_f6 = 36
+  val key_f7 = 37
+  val key_f8 = 38
+  val key_f9 = 39
+  val key_f10 = 40
+  val key_f11 = 41
+  val key_f12 = 42
 
   (* NK_TEXT_* = NK_TEXT_ALIGN_MIDDLE(0x10) | direction. *)
   val text_left = 0x11
@@ -54,6 +85,28 @@ structure NkKeys :> NK_KEYS = struct
   val edit_no_horizontal_scroll = 256
   val edit_always_insert_mode = 512
 
+  (* Editing events of enum nk_edit_events (returned by NkEdit). *)
+  val edit_active = 1
+  val edit_inactive = 2
+  val edit_activated = 4
+  val edit_deactivated = 8
+  val edit_committed = 16
+
+  (* Input filters for NkEdit.edit_string; correspond to nk_filter_xxx. *)
+  val filter_default = 0
+  val filter_ascii = 1
+  val filter_float = 2
+  val filter_decimal = 3
+  val filter_hex = 4
+  val filter_oct = 5
+  val filter_binary = 6
+
+  (* Glyph ranges of NkContext.create: glyph_default values, etc. *)
+  val glyph_default = 0
+  val glyph_cyrillic = 1
+  val glyph_chinese = 2
+  val glyph_korean = 3
+
   (* enum nk_layout_format (NK_DYNAMIC / NK_STATIC). *)
   val layout_dynamic = 0
   val layout_static = 1
@@ -69,6 +122,18 @@ structure NkKeys :> NK_KEYS = struct
   (* enum nk_chart_type. *)
   val chart_lines = 0
   val chart_column = 1
+
+  (* Chart event flags of enum nk_chart_event, returned by NkValue.chart. *)
+  val chart_hovering = 1
+  val chart_clicked = 2
+
+  (* Mouse buttons of enum nk_buttons. *)
+  val button_left = 0
+  val button_middle = 1
+  val button_right = 2
+  val button_double = 3
+  val button_x1 = 4
+  val button_x2 = 5
 
   (* enum nk_color_format. *)
   val color_rgb = 0

@@ -83,6 +83,7 @@ type grid_state =
   { text_float : string
   , text_hex : string
   , text_binary : string
+  , text_name : string
   , check : bool
   , selected_item : int
   }
@@ -99,6 +100,7 @@ type overview_state =
   , theme : int
   , selected : bool
   , tooltip_demo : bool
+  , frame : int
   }
 
 type app_state =
@@ -107,6 +109,52 @@ type app_state =
   , grid : grid_state
   , overview : overview_state
   }
+
+(* MLton does not allow non-ASCII characters in string literals, so
+ * Cyrillic is assembled from UTF-8 code points. *)
+fun utf8_code c =
+  if c < 0x80
+    then String.str (Char.chr c)
+    else if c < 0x800
+      then
+        String.implode
+          [ Char.chr (0xC0 + c div 64), Char.chr (0x80 + c mod 64) ]
+      else
+        String.implode
+          [ Char.chr (0xE0 + c div 4096)
+          , Char.chr (0x80 + (c div 64) mod 64)
+          , Char.chr (0x80 + c mod 64)
+          ]
+
+fun utf8 cs = String.concat (List.map utf8_code cs)
+
+(* "Hello, world" *)
+val cyr_hello =
+  utf8 [ 0x41F, 0x440, 0x438, 0x432, 0x435, 0x442
+       , 0x2C, 0x20, 0x43C, 0x438, 0x440 ]
+
+(* "Cyrillic: hello, world! Ёё Йй Щщ Ъъ" *)
+val cyr_alphabet =
+  utf8
+    [ 0x41A, 0x438, 0x440, 0x438, 0x43B, 0x43B, 0x438, 0x446, 0x430
+    , 0x3A, 0x20
+    , 0x43F, 0x440, 0x438, 0x432, 0x435, 0x442, 0x2C, 0x20
+    , 0x43C, 0x438, 0x440, 0x21, 0x20
+    , 0x401, 0x451, 0x20, 0x419, 0x439, 0x20
+    , 0x429, 0x449, 0x20, 0x42A, 0x44A ]
+
+(* "Name (input):" *)
+val cyr_name_label =
+  utf8
+    [ 0x418, 0x43C, 0x44F, 0x20, 0x28, 0x432, 0x432, 0x43E, 0x434, 0x29
+    , 0x3A ]
+
+(* "Sparkline (moving)" *)
+val cyr_spark_label =
+  utf8
+    [ 0x421, 0x43F, 0x430, 0x440, 0x43A, 0x43B, 0x430, 0x439, 0x43D
+    , 0x20, 0x28, 0x434, 0x432, 0x438, 0x436, 0x435, 0x442, 0x441, 0x44F
+    , 0x29 ]
 
 val initial : app_state =
   { button =
@@ -134,6 +182,7 @@ val initial : app_state =
       { text_float = "0.0"
       , text_hex = "0xFF"
       , text_binary = "1010"
+      , text_name = cyr_hello
       , check = true
       , selected_item = 0
       }
@@ -149,12 +198,9 @@ val initial : app_state =
       , theme = NkKeys.theme_dark
       , selected = false
       , tooltip_demo = false
+      , frame = 0
       }
   }
-
-(* ------------------------------------------------------------------ *)
-(* Helpers.                                                          *)
-(* ------------------------------------------------------------------ *)
 
 val combo_items = [ "Item 0", "item 1", "item 2" ]
 val icon_items = [ "Image 1", "Image 2", "Image 3" ]
@@ -180,6 +226,15 @@ fun ui_widget ctx height =
 
 fun edit_text ctx flags max_len value =
   case NkEdit.edit_string { flags = flags, max_len = max_len } value ctx of
+    SOME v => v
+  | NONE => value
+
+(* Text field with input filter: like in the original (float/hex/binary). *)
+fun edit_filtered ctx filter max_len value =
+  case
+    NkEdit.edit_string_filtered
+      { flags = NkKeys.edit_field, max_len = max_len, filter = filter }
+      value ctx of
     SOME v => v
   | NONE => value
 
@@ -347,7 +402,7 @@ fun draw_basic_demo media ctx (s : basic_state) =
     val visible =
       NkWindow.begin
         { title = "Basic Demo"
-        , rect = NkRect.make { x = 260.0, y = 10.0, w = 260.0, h = 560.0 }
+        , rect = NkRect.make { x = 260.0, y = 10.0, w = 320.0, h = 560.0 }
         , flags = NkKeys.window_border + NkKeys.window_movable
                   + NkKeys.window_title
         }
@@ -586,7 +641,7 @@ fun draw_grid_demo media ctx (s : grid_state) =
     val visible =
       NkWindow.begin
         { title = "Grid Demo"
-        , rect = NkRect.make { x = 10.0, y = 578.0, w = 510.0, h = 168.0 }
+        , rect = NkRect.make { x = 10.0, y = 578.0, w = 570.0, h = 208.0 }
         , flags = NkKeys.window_border + NkKeys.window_movable
                   + NkKeys.window_title + NkKeys.window_no_scrollbar
         }
@@ -597,13 +652,22 @@ fun draw_grid_demo media ctx (s : grid_state) =
       else
         let
           val () = font media ctx (#font18 media)
+          (* Cyrillic in labels: the default atlas is baked with Latin+Cyrillic. *)
+          val () = NkLayout.row_dynamic ctx 24.0 1
+          val () = NkWidget.label cyr_alphabet NkKeys.text_left ctx
+          val () = NkLayout.row_dynamic ctx 30.0 2
+          val () = NkWidget.label cyr_name_label NkKeys.text_right ctx
+          val text_name = edit_text ctx NkKeys.edit_field 64 (#text_name s)
           val () = NkLayout.row_dynamic ctx 30.0 2
           val () = NkWidget.label "Floating point:" NkKeys.text_right ctx
-          val text_float = edit_text ctx NkKeys.edit_field 64 (#text_float s)
+          val text_float =
+            edit_filtered ctx NkKeys.filter_float 64 (#text_float s)
           val () = NkWidget.label "Hexadecimal:" NkKeys.text_right ctx
-          val text_hex = edit_text ctx NkKeys.edit_field 64 (#text_hex s)
+          val text_hex =
+            edit_filtered ctx NkKeys.filter_hex 64 (#text_hex s)
           val () = NkWidget.label "Binary:" NkKeys.text_right ctx
-          val text_binary = edit_text ctx NkKeys.edit_field 64 (#text_binary s)
+          val text_binary =
+            edit_filtered ctx NkKeys.filter_binary 64 (#text_binary s)
           val () = NkWidget.label "Checkbox:" NkKeys.text_right ctx
           val check = NkWidget.checkbox "Check me" (#check s) ctx
           val () = NkWidget.label "Combobox:" NkKeys.text_right ctx
@@ -618,6 +682,7 @@ fun draw_grid_demo media ctx (s : grid_state) =
           { text_float = text_float
           , text_hex = text_hex
           , text_binary = text_binary
+          , text_name = text_name
           , check = check
           , selected_item = selected_item
           }
@@ -633,7 +698,7 @@ fun draw_overview media ctx (s : overview_state) =
     val visible =
       NkWindow.begin
         { title = "Overview"
-        , rect = NkRect.make { x = 530.0, y = 10.0, w = 270.0, h = 736.0 }
+        , rect = NkRect.make { x = 590.0, y = 10.0, w = 420.0, h = 840.0 }
         , flags = NkKeys.window_border + NkKeys.window_movable
                   + NkKeys.window_title + NkKeys.window_scalable
                   + NkKeys.window_scroll_auto_hide
@@ -776,14 +841,41 @@ fun draw_overview media ctx (s : overview_state) =
           (* Chart. *)
           val () = heading media ctx "Chart"
           val () = NkLayout.row_dynamic ctx 90.0 1
-          (* Static values, as in the original: without dependence on
-           * current time, so the chart doesn't "jump" every frame. *)
-          val values =
+          val columns =
             List.tabulate
               (32, fn i => Real.abs (Math.sin (Real.fromInt i * 0.3)))
-          val () = NkValue.plot
-                     { kind = NkKeys.chart_column, values = values, offset = 0 }
-                     ctx
+          val lines =
+            List.tabulate
+              (32, fn i =>
+                0.5 + 0.5 * Real.abs (Math.cos (Real.fromInt i * 0.2)))
+          val _ =
+            NkValue.chart
+              { min = 0.0
+              , max = 1.0
+              , channels =
+                  [ { kind = NkKeys.chart_column, values = columns }
+                  , { kind = NkKeys.chart_lines, values = lines }
+                  ]
+              }
+              ctx
+
+          (* Sparkline: a "moving" chart. Values shift every frame,
+           * so the curve runs left — a visual indicator of flow. *)
+          val () = heading media ctx cyr_spark_label
+          val () = NkLayout.row_dynamic ctx 40.0 1
+          val frame = #frame s
+          val spark =
+            List.tabulate
+              ( 48
+              , fn i =>
+                  let
+                    val t = Real.fromInt (frame + i)
+                  in
+                    0.5 + 0.45 * Math.sin (t * 0.25)
+                  end )
+          val _ =
+            NkValue.plot
+              { kind = NkKeys.chart_lines, values = spark, offset = 0 } ctx
 
           (* Tooltip. *)
           val () = heading media ctx "Tooltip"
@@ -832,6 +924,7 @@ fun draw_overview media ctx (s : overview_state) =
           , theme = theme
           , selected = selected
           , tooltip_demo = #tooltip_demo s
+          , frame = #frame s + 1
           }
         end
   end
@@ -845,7 +938,7 @@ fun run () =
     val font_path = "vendor/font/FiraCode-Regular.ttf"
     val backend =
       NkBackend.create_with_fonts
-        { width = 810, height = 756, title = "sml-nuklear demo"
+        { width = 1040, height = 880, title = "sml-nuklear demo"
         , fonts =
             [ { path = SOME font_path, height = 11.0 }
             , { path = SOME font_path, height = 13.0 }

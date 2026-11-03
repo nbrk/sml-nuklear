@@ -62,6 +62,13 @@ with the remaining API widgets. It also serves as a test of the bindings:
 - symbol buttons (`NkKeys.symbol_xxx`);
 - several font faces (14/18/20/22) from one atlas
   (`NkContext.set_font`, `NkBackend.create_with_fonts`);
+- Cyrillic out of the box: the default atlas is baked with a range of
+  Latin+Cyrillic (`NkKeys.glyph_cyrillic`), selectable via `NkContext.create` /
+  `NkBackend.create_with_glyphs`; Grid Demo has a Cyrillic label and an edit
+  field (Russian for "Hello, world"), and `NkContext.has_glyph` is checked;
+- multi-channel chart (`NkValue.chart`), a “moving” sparkline
+  (`NkValue.plot` with changing values), and input filters
+  (`NkEdit.edit_string_filtered`: float/hex/binary/...);
 - custom pie menu on canvas: `NkCanvas.fill_circle/fill_arc/draw_image`
   and `NkInput.mouse_pos` — the closest analog of `ui_piemenu` from the original;
 - menu bar, toggle/radio buttons, combo, checkboxes, progress;
@@ -144,6 +151,14 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 - [x] Popup, context menus, and tooltip.
 - [x] Symbol buttons (`NK_SYMBOL_*`).
 - [x] Manual drawing: `NkCanvas` (circles/arcs/lines/images) and `NkInput`.
+- [x] Cyrillic: glyph ranges (`NkKeys.glyph_*`), Latin+Cyrillic by default.
+- [x] Window resize: `ALLEGRO_RESIZABLE`, `al_acknowledge_resize`, `NkEvent.RESIZE`.
+- [x] Text input: filters (`NkEdit.edit_string_filtered`), `focus`/`unfocus`,
+      clipboard via `NK_PLATFORM.attach_context`.
+- [x] Charts: multi-channel `NkValue.chart`, `chart_hovering/clicked` flags.
+- [x] Removed dead code (image combo without a signature, unused symbols).
+- [x] Demo: 1040×880 window (everything fits), sparkline, Cyrillic in
+      labels and the edit field; tests `test_glyphs`/`test_cyrillic_edit`.
 - [x] Rendering and input optimization (reusable buffers, GPU atlas,
       batched event draining, vsync).
 - [ ] IME, system mouse cursor, DPI.
@@ -164,9 +179,12 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 | `nk_slider_float`                | `NkValue.slider_real`              |
 | `nk_propertyi` / `nk_propertyf`  | `NkValue.property_int/real`        |
 | `nk_color_picker`                | `NkValue.color_picker`             |
-| `nk_plot` / `nk_chart_*`         | `NkValue.plot`                     |
+| `nk_plot`                        | `NkValue.plot`                     |
+| `nk_chart_begin/push/end`        | `NkValue.chart`                    |
 | `nk_combo_begin_label` + items   | `NkValue.combo`                    |
 | `nk_edit_string_zero_terminated` | `NkEdit.edit_string`               |
+| `nk_edit_string` + `nk_filter_*` | `NkEdit.edit_string_filtered`      |
+| `nk_edit_focus/unfocus`          | `NkEdit.focus/unfocus`             |
 | `nk_group_begin/end`             | `NkWindow.group_begin/end`         |
 | `nk_tree_push_hashed` / `_pop`   | `NkWindow.tree` / `tree_pop`       |
 | `nk_menubar_*`, `nk_menu_*`      | `NkWindow.menubar_*`, `menu_*`     |

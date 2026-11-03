@@ -20,7 +20,21 @@ _Static_assert(NK_KEY_UP == 10, "NK_KEY_UP");
 _Static_assert(NK_KEY_DOWN == 11, "NK_KEY_DOWN");
 _Static_assert(NK_KEY_LEFT == 12, "NK_KEY_LEFT");
 _Static_assert(NK_KEY_RIGHT == 13, "NK_KEY_RIGHT");
+_Static_assert(NK_KEY_TEXT_INSERT_MODE == 14, "NK_KEY_TEXT_INSERT_MODE");
+_Static_assert(NK_KEY_TEXT_REPLACE_MODE == 15, "NK_KEY_TEXT_REPLACE_MODE");
+_Static_assert(NK_KEY_TEXT_RESET_MODE == 16, "NK_KEY_TEXT_RESET_MODE");
+_Static_assert(NK_KEY_TEXT_LINE_START == 17, "NK_KEY_TEXT_LINE_START");
+_Static_assert(NK_KEY_TEXT_LINE_END == 18, "NK_KEY_TEXT_LINE_END");
+_Static_assert(NK_KEY_TEXT_START == 19, "NK_KEY_TEXT_START");
+_Static_assert(NK_KEY_TEXT_END == 20, "NK_KEY_TEXT_END");
+_Static_assert(NK_KEY_TEXT_UNDO == 21, "NK_KEY_TEXT_UNDO");
+_Static_assert(NK_KEY_TEXT_REDO == 22, "NK_KEY_TEXT_REDO");
+_Static_assert(NK_KEY_TEXT_SELECT_ALL == 23, "NK_KEY_TEXT_SELECT_ALL");
+_Static_assert(NK_KEY_TEXT_WORD_LEFT == 24, "NK_KEY_TEXT_WORD_LEFT");
+_Static_assert(NK_KEY_TEXT_WORD_RIGHT == 25, "NK_KEY_TEXT_WORD_RIGHT");
 _Static_assert(NK_KEY_ALT == 30, "NK_KEY_ALT");
+_Static_assert(NK_KEY_F1 == 31, "NK_KEY_F1");
+_Static_assert(NK_KEY_F12 == 42, "NK_KEY_F12");
 
 _Static_assert(NK_TEXT_LEFT == 0x11, "NK_TEXT_LEFT");
 _Static_assert(NK_TEXT_CENTERED == 0x12, "NK_TEXT_CENTERED");
@@ -46,6 +60,11 @@ _Static_assert(NK_EDIT_MULTILINE == 1024, "NK_EDIT_MULTILINE");
 _Static_assert(NK_EDIT_SELECTABLE == 32, "NK_EDIT_SELECTABLE");
 _Static_assert(NK_EDIT_CLIPBOARD == 64, "NK_EDIT_CLIPBOARD");
 
+_Static_assert(NK_EDIT_ACTIVE == 1, "NK_EDIT_ACTIVE");
+_Static_assert(NK_EDIT_INACTIVE == 2, "NK_EDIT_INACTIVE");
+_Static_assert(NK_EDIT_ACTIVATED == 4, "NK_EDIT_ACTIVATED");
+_Static_assert(NK_EDIT_DEACTIVATED == 8, "NK_EDIT_DEACTIVATED");
+_Static_assert(NK_EDIT_COMMITTED == 16, "NK_EDIT_COMMITTED");
 _Static_assert(NK_EDIT_READ_ONLY == 1, "NK_EDIT_READ_ONLY");
 _Static_assert(NK_EDIT_AUTO_SELECT == 2, "NK_EDIT_AUTO_SELECT");
 _Static_assert(NK_EDIT_SIG_ENTER == 4, "NK_EDIT_SIG_ENTER");
@@ -65,6 +84,15 @@ _Static_assert(NK_MAXIMIZED == 1, "NK_MAXIMIZED");
 
 _Static_assert(NK_CHART_LINES == 0, "NK_CHART_LINES");
 _Static_assert(NK_CHART_COLUMN == 1, "NK_CHART_COLUMN");
+_Static_assert(NK_CHART_HOVERING == 1, "NK_CHART_HOVERING");
+_Static_assert(NK_CHART_CLICKED == 2, "NK_CHART_CLICKED");
+
+_Static_assert(NK_BUTTON_LEFT == 0, "NK_BUTTON_LEFT");
+_Static_assert(NK_BUTTON_MIDDLE == 1, "NK_BUTTON_MIDDLE");
+_Static_assert(NK_BUTTON_RIGHT == 2, "NK_BUTTON_RIGHT");
+_Static_assert(NK_BUTTON_DOUBLE == 3, "NK_BUTTON_DOUBLE");
+_Static_assert(NK_BUTTON_X1 == 4, "NK_BUTTON_X1");
+_Static_assert(NK_BUTTON_X2 == 5, "NK_BUTTON_X2");
 
 _Static_assert(NK_RGB == 0, "NK_RGB");
 _Static_assert(NK_RGBA == 1, "NK_RGBA");

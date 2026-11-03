@@ -21,6 +21,17 @@ signature NK_BACKEND = sig
     , font_height : real
     } -> t
 
+  (* Same, but with an explicit glyph range: NkKeys.glyph_default / glyph_cyrillic
+   * / glyph_chinese / glyph_korean. *)
+  val create_with_glyphs :
+    { width : int
+    , height : int
+    , title : string
+    , font_path : string option
+    , font_height : real
+    , glyph_ranges : int
+    } -> t
+
   (* Creates a window and context with multiple font faces in one
    * atlas (order = indices for NkContext.set_font). *)
   val create_with_fonts :
@@ -28,6 +39,15 @@ signature NK_BACKEND = sig
     , height : int
     , title : string
     , fonts : { path : string option, height : real } list
+    } -> t
+
+  (* Same with an explicit glyph range (shared by all faces). *)
+  val create_with_fonts_and_glyphs :
+    { width : int
+    , height : int
+    , title : string
+    , fonts : { path : string option, height : real } list
+    , glyph_ranges : int
     } -> t
 
   (* Frees all resources. Idempotent. *)
@@ -38,6 +58,11 @@ signature NK_BACKEND = sig
 
   (* Feeds accumulated platform events into the context. *)
   val pump_input : t -> unit
+
+  (* Window resize handler: called on NkEvent.RESIZE.
+   * NONE removes the handler. *)
+  val set_resize_handler : ({ width : int, height : int } -> unit) option
+    -> t -> unit
 
   (* Finishes the frame: conversion, clearing, and drawing of commands. *)
   val render : t -> unit
