@@ -74,6 +74,14 @@ structure Tests :> TESTS = struct
       check "keys.edit_read_only" (NkKeys.edit_read_only = 1);
       check "keys.tree_tab" (NkKeys.tree_tab = 1);
       check "keys.chart_column" (NkKeys.chart_column = 1);
+      check "keys.symbol_none" (NkKeys.symbol_none = 0);
+      check "keys.symbol_circle_solid" (NkKeys.symbol_circle_solid = 3);
+      check "keys.symbol_triangle_right" (NkKeys.symbol_triangle_right = 10);
+      check "keys.symbol_hamburger" (NkKeys.symbol_hamburger = 21);
+      check "keys.popup_static" (NkKeys.popup_static = 0);
+      check "keys.popup_dynamic" (NkKeys.popup_dynamic = 1);
+      check "keys.tooltip_bottom_right" (NkKeys.tooltip_bottom_right = 8);
+      check "keys.button_repeater" (NkKeys.button_behavior_repeater = 1);
       check "keys.theme_count"
         (NkKeys.theme_dark <> NkKeys.theme_light
          andalso NkKeys.theme_light <> NkKeys.theme_amber)

@@ -45,4 +45,30 @@ signature NK_WINDOW = sig
       -> NkContext.t -> bool
   val menu_item : { title : string, align : int } -> NkContext.t -> bool
   val menu_end : NkContext.t -> unit
+
+  (* Menu with an image in the header. *)
+  val menu_begin_image :
+    { title : string, align : int, image : int, width : real, height : real }
+      -> NkContext.t -> bool
+  (* Menu item with an image. *)
+  val menu_item_image :
+    { image : int, title : string, align : int } -> NkContext.t -> bool
+
+  (* Popup window (popup). type — NkKeys.popup_static/popup_dynamic;
+   * when true, popup_end is mandatory. *)
+  val popup_begin :
+    { kind : int, title : string, flags : int, rect : NkRect.t }
+      -> NkContext.t -> bool
+  val popup_close : NkContext.t -> unit
+  val popup_end : NkContext.t -> unit
+
+  (* Context menu on right click in trigger. When true, mandatory
+   * contextual_end. *)
+  val contextual_begin :
+    { flags : int, width : real, height : real, trigger : NkRect.t }
+      -> NkContext.t -> bool
+  val contextual_item : { title : string, align : int } -> NkContext.t -> bool
+  val contextual_item_image :
+    { image : int, title : string, align : int } -> NkContext.t -> bool
+  val contextual_end : NkContext.t -> unit
 end

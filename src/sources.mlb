@@ -51,6 +51,12 @@ edit/NkEdit.sml
 style/NK_STYLE.sig
 style/NkStyle.sml
 
+canvas/NK_CANVAS.sig
+canvas/NkCanvas.sml
+
+input/NK_INPUT.sig
+input/NkInput.sml
+
 (* Platform implementation and binding functor. *)
 platform_allegro/NkPlatformAllegro.sml
 

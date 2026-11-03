@@ -303,6 +303,365 @@ void nkx_widget_combo_end(void *p) {
   }
 }
 
+/* ---------- images and symbols ---------- */
+
+/* nk_image from a texture identifier (0 — empty image). */
+static struct nk_image nkx_image_of(int32_t id) { return nk_image_id((int)id); }
+
+/* Static image filling the widget's entire space. */
+void nkx_widget_image(void *p, int32_t id) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_image(&c->ctx, nkx_image_of(id));
+  }
+}
+
+/* Image button. */
+int32_t nkx_widget_button_image(void *p, int32_t id) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_button_image(&c->ctx, nkx_image_of(id)) ? 1 : 0;
+}
+
+/* Image button with a label. */
+int32_t nkx_widget_button_image_label(void *p, int32_t id, const char *text,
+                                      int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_button_image_label(&c->ctx, nkx_image_of(id), text, (nk_flags)align)
+             ? 1
+             : 0;
+}
+
+/* Symbol button (without a label). */
+int32_t nkx_widget_button_symbol(void *p, int32_t symbol) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_button_symbol(&c->ctx, (enum nk_symbol_type)symbol) ? 1 : 0;
+}
+
+/* Symbol button with a label. */
+int32_t nkx_widget_button_symbol_label(void *p, int32_t symbol,
+                                       const char *text, int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_button_symbol_label(&c->ctx, (enum nk_symbol_type)symbol, text,
+                                (nk_flags)align)
+             ? 1
+             : 0;
+}
+
+/* Selectable row with an image. Returns the new state. */
+int32_t nkx_widget_selectable_image_label(void *p, int32_t id, const char *text,
+                                          int32_t align, int32_t value) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  nk_bool v;
+  if (c == NULL) {
+    return value;
+  }
+  v = value != 0 ? nk_true : nk_false;
+  (void)nk_selectable_image_label(&c->ctx, nkx_image_of(id), text,
+                                  (nk_flags)align, &v);
+  return v != 0 ? 1 : 0;
+}
+
+/* Menu with an image in the header. When 1, nkx_widget_menu_end is required. */
+int32_t nkx_widget_menu_begin_image_label(void *p, const char *title,
+                                          int32_t align, int32_t id, float w,
+                                          float h) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  int r;
+  if (c == NULL) {
+    return 0;
+  }
+  r = nk_menu_begin_image_label(&c->ctx, title, (nk_flags)align,
+                                nkx_image_of(id), nk_vec2(w, h));
+  if (r) {
+    nkx_popup_ensure_row(c);
+  }
+  return r ? 1 : 0;
+}
+
+/* Menu item with an image. */
+int32_t nkx_widget_menu_item_image_label(void *p, int32_t id, const char *title,
+                                         int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_menu_item_image_label(&c->ctx, nkx_image_of(id), title,
+                                  (nk_flags)align)
+             ? 1
+             : 0;
+}
+
+/* Combo with an image in the header. With 1, nkx_widget_combo_end is needed. */
+int32_t nkx_widget_combo_begin_image_label(void *p, const char *selected,
+                                           int32_t id, float w, float h) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  int r;
+  if (c == NULL) {
+    return 0;
+  }
+  r = nk_combo_begin_image_label(&c->ctx, selected, nkx_image_of(id),
+                                 nk_vec2(w, h));
+  if (r) {
+    nkx_popup_ensure_row(c);
+  }
+  return r ? 1 : 0;
+}
+
+/* Combo item with an image. */
+int32_t nkx_widget_combo_item_image_label(void *p, int32_t id,
+                                          const char *label, int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  nkx_popup_ensure_row(c);
+  return nk_combo_item_image_label(&c->ctx, nkx_image_of(id), label,
+                                   (nk_flags)align)
+             ? 1
+             : 0;
+}
+
+/* ---------- popup / contextual / tooltip ---------- */
+
+/* Popup window. When 1, nkx_popup_end is required. */
+int32_t nkx_popup_begin(void *p, int32_t type, const char *title, int32_t flags,
+                        float x, float y, float w, float h) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  int r;
+  if (c == NULL) {
+    return 0;
+  }
+  r = nk_popup_begin(&c->ctx, (enum nk_popup_type)type, title, (nk_flags)flags,
+                     nk_rect(x, y, w, h));
+  if (r) {
+    nkx_popup_ensure_row(c);
+  }
+  return r ? 1 : 0;
+}
+
+void nkx_popup_close(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_popup_close(&c->ctx);
+  }
+}
+
+void nkx_popup_end(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_popup_end(&c->ctx);
+  }
+}
+
+/* Context menu. When 1, nkx_contextual_end is required. */
+int32_t nkx_contextual_begin(void *p, int32_t flags, float w, float h, float bx,
+                             float by, float bw, float bh) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  int r;
+  if (c == NULL) {
+    return 0;
+  }
+  r = nk_contextual_begin(&c->ctx, (nk_flags)flags, nk_vec2(w, h),
+                          nk_rect(bx, by, bw, bh));
+  if (r) {
+    nkx_popup_ensure_row(c);
+  }
+  return r ? 1 : 0;
+}
+
+int32_t nkx_contextual_item_label(void *p, const char *text, int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_contextual_item_label(&c->ctx, text, (nk_flags)align) ? 1 : 0;
+}
+
+int32_t nkx_contextual_item_image_label(void *p, int32_t id, const char *text,
+                                        int32_t align) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_contextual_item_image_label(&c->ctx, nkx_image_of(id), text,
+                                        (nk_flags)align)
+             ? 1
+             : 0;
+}
+
+void nkx_contextual_end(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_contextual_end(&c->ctx);
+  }
+}
+
+/* Tooltip under the cursor. */
+void nkx_tooltip(void *p, const char *text) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_tooltip(&c->ctx, text);
+  }
+}
+
+void nkx_tooltip_offset(void *p, const char *text, int32_t pos, float dx,
+                        float dy) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_tooltip_offset(&c->ctx, text, (enum nk_tooltip_pos)pos, nk_vec2(dx, dy));
+  }
+}
+
+/* ---------- canvas: manual drawing and layout space ---------- */
+
+/* Bounds of the current widget; writes x,y,w,h to out[0..3]. */
+void nkx_widget_bounds(void *p, float *out) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_rect r;
+  if (c == NULL || out == NULL) {
+    return;
+  }
+  r = nk_widget_bounds(&c->ctx);
+  out[0] = r.x;
+  out[1] = r.y;
+  out[2] = r.w;
+  out[3] = r.h;
+}
+
+/* Cursor position; writes x,y to out[0..1]. */
+void nkx_input_mouse_pos(void *p, float *out) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || out == NULL) {
+    return;
+  }
+  out[0] = c->ctx.input.mouse.pos.x;
+  out[1] = c->ctx.input.mouse.pos.y;
+}
+
+/* 1 if a mouse button is held. */
+int32_t nkx_input_mouse_down(void *p, int32_t button) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_input_is_mouse_down(&c->ctx.input, (enum nk_buttons)button) ? 1 : 0;
+}
+
+/* 1 if the window is under the cursor. */
+int32_t nkx_input_mouse_hovering_rect(void *p, float bx, float by, float bw,
+                                      float bh) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return 0;
+  }
+  return nk_input_is_mouse_hovering_rect(&c->ctx.input, nk_rect(bx, by, bw, bh))
+             ? 1
+             : 0;
+}
+
+/* Drawing on the current window's canvas. */
+void nkx_canvas_fill_circle(void *p, float x, float y, float w, float h,
+                            int32_t r, int32_t g, int32_t b, int32_t a) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_command_buffer *out;
+  if (c == NULL) {
+    return;
+  }
+  out = nk_window_get_canvas(&c->ctx);
+  if (out != NULL) {
+    nk_fill_circle(out, nk_rect(x, y, w, h), nk_rgba(r, g, b, a));
+  }
+}
+
+void nkx_canvas_fill_arc(void *p, float cx, float cy, float radius, float amin,
+                         float amax, int32_t r, int32_t g, int32_t b,
+                         int32_t a) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_command_buffer *out;
+  if (c == NULL) {
+    return;
+  }
+  out = nk_window_get_canvas(&c->ctx);
+  if (out != NULL) {
+    nk_fill_arc(out, cx, cy, radius, amin, amax, nk_rgba(r, g, b, a));
+  }
+}
+
+void nkx_canvas_stroke_line(void *p, float x0, float y0, float x1, float y1,
+                            float thickness, int32_t r, int32_t g, int32_t b,
+                            int32_t a) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_command_buffer *out;
+  if (c == NULL) {
+    return;
+  }
+  out = nk_window_get_canvas(&c->ctx);
+  if (out != NULL) {
+    nk_stroke_line(out, x0, y0, x1, y1, thickness, nk_rgba(r, g, b, a));
+  }
+}
+
+void nkx_canvas_draw_image(void *p, int32_t id, float x, float y, float w,
+                           float h, int32_t r, int32_t g, int32_t b,
+                           int32_t a) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_command_buffer *out;
+  struct nk_image img;
+  if (c == NULL) {
+    return;
+  }
+  out = nk_window_get_canvas(&c->ctx);
+  if (out != NULL) {
+    img = nkx_image_of(id);
+    nk_draw_image(out, nk_rect(x, y, w, h), &img, nk_rgba(r, g, b, a));
+  }
+}
+
+/* Free layout: layout_space_begin / push / end. */
+void nkx_layout_space_begin(void *p, int32_t fmt, float height, int32_t count) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_layout_space_begin(&c->ctx, (enum nk_layout_format)fmt, height,
+                          (int)count);
+  }
+}
+
+void nkx_layout_space_push(void *p, float x, float y, float w, float h) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_layout_space_push(&c->ctx, nk_rect(x, y, w, h));
+  }
+}
+
+void nkx_layout_space_end(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_layout_space_end(&c->ctx);
+  }
+}
+
+/* Horizontal separator line (rule). */
+void nkx_widget_rule_horizontal(void *p, int32_t r, int32_t g, int32_t b,
+                                int32_t a, int32_t rounding) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c != NULL) {
+    nk_rule_horizontal(&c->ctx, nk_rgba(r, g, b, a),
+                       rounding != 0 ? nk_true : nk_false);
+  }
+}
+
 /* ---------- value: slider ----------
  * Returns the new value; SML determines change by comparison. */
 float nkx_value_slider_real(void *p, float min, float max, float step,

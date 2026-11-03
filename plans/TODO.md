@@ -78,8 +78,9 @@ Execution order is topological. Each item is one verifiable result.
       scrolling groups, tree, menu bar.
 - [x] `NkWidget`: colored text, color button, selectable row.
 - [x] `NkLayout.row` with width proportions.
-- [x] Demo `example/main.sml`: menu, tabs, tree, group, all widgets,
-      three themes.
+- [x] Demo `example/main.sml`: port of the official `example/extended.c`
+      (Button Demo, Basic Demo, Grid Demo) plus an Overview window with all
+      API widgets; three themes.
 
 ## Performance (done)
 
@@ -91,8 +92,22 @@ Execution order is topological. Each item is one verifiable result.
 - [x] Fixed translation of `KEY_DOWN` → `NkEvent.KEY_DOWN` (was `CHAR`).
 - [x] `bench/` and `make bench` for ms/frame benchmarks.
 
+## API completeness for the official demo (done)
+
+- [x] Image widgets and texture loading from file: `NkWidget.image`,
+      `button_image(_label)`, `selectable_image`, image menu and image combo.
+- [x] Multiple font faces in one atlas: `NkContext.create_pending`/
+      `add_font`/`finalize`/`set_font`, `NkBackend.create_with_fonts`.
+- [x] Popup (`NkWindow.popup_begin/close/end`), context menus
+      (`NkWindow.contextual_*`), tooltip (`NkWidget.tooltip*`).
+- [x] Symbol buttons (`NK_SYMBOL_*`, `NkWidget.button_symbol*`).
+- [x] Manual drawing: `NkCanvas` (fill_circle/arc/stroke_line/draw_image)
+      and `NkInput` (mouse_pos/down/hovering) for pie menu and custom widgets.
+- [x] Flex layout `layout_space_begin/push/end`.
+- [x] Port of `example/extended.c` with icons, images, popup, menus and
+      pie menu (assets in `example/assets/`).
+
 ## Next steps
 
-- [ ] Popup, context menu, tooltip.
-- [ ] Image widgets via texture identifiers.
 - [ ] IME, system cursor, DPI.
+- [ ] Links (`nk_link_*`), knobs, mouse gestures (double-click).

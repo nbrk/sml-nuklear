@@ -132,6 +132,25 @@ int32_t nkx_allegro_texture_from_rgba(int32_t width, int32_t height,
   }
 }
 
+/* Loads an image from disk and returns a texture identifier.
+ * 0 — on failure. The loader must be initialized (al_init_image_addon). */
+int32_t nkx_allegro_texture_from_file(const char *path) {
+  ALLEGRO_BITMAP *bmp;
+  int id;
+  if (path == NULL) {
+    return 0;
+  }
+  bmp = al_load_bitmap(path);
+  if (bmp == NULL) {
+    return 0;
+  }
+  id = nkx_texture_register(bmp);
+  if (id == 0) {
+    al_destroy_bitmap(bmp);
+  }
+  return id;
+}
+
 void nkx_allegro_texture_destroy(int32_t id) {
   int i;
   if (id <= 0) {

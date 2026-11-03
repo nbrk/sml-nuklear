@@ -20,6 +20,9 @@ typedef struct nkx_cmd {
   int32_t texture; /* nk_handle.id; 0 — no texture */
 } nkx_cmd;
 
+/* Maximum typefaces: body, large text, heading, title. */
+#define NKX_MAX_FONTS 4
+
 typedef struct nkx_ctx {
   struct nk_context ctx;
   struct nk_buffer cmds;
@@ -28,7 +31,9 @@ typedef struct nkx_ctx {
   struct nk_convert_config cfg;
 
   struct nk_font_atlas atlas;
-  struct nk_font *font; /* selected atlas font; owned by the atlas */
+  struct nk_font *fonts[NKX_MAX_FONTS]; /* owned by the atlas */
+  int font_count;
+  struct nk_font *font; /* current font; always one of fonts[] */
   const void *atlas_pixels;
   int atlas_width;
   int atlas_height;

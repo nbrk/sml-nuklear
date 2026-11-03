@@ -176,10 +176,35 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
      * hinting, so below about 13 px it is no longer legible. *)
 
     fun create { width, height, title, font_path, font_height } =
+      create_with_fonts
+        { width = width, height = height, title = title
+        , fonts = [ { path = font_path, height = font_height } ]
+        }
+
+    and create_with_fonts { width, height, title, fonts } =
       let
         val platform = P.create { width = width, height = height, title = title }
         val context =
-          NkContext.create { font_path = font_path, font_height = font_height }
+          case fonts of
+            [] =>
+              NkContext.create { font_path = NONE, font_height = 13.0 }
+          | first :: rest =>
+              let
+                val ctx =
+                  NkContext.create_pending
+                    { font_path = #path first, font_height = #height first }
+                val () =
+                  List.app
+                    (fn f =>
+                       ignore
+                         (NkContext.add_font
+                            { font_path = #path f, font_height = #height f }
+                            ctx))
+                    rest
+                val () = NkContext.finalize ctx
+              in
+                ctx
+              end
         val () = bake_font platform context
       in
         { platform = platform, context = context }
@@ -206,5 +231,10 @@ functor NkBackendFn (P : NK_PLATFORM) :> NK_BACKEND = struct
     fun size (b : t) = P.size (#platform b)
 
     fun clear color (b : t) = P.clear color (#platform b)
+
+    fun load_texture path (b : t) =
+      P.create_texture_from_file path (#platform b)
+
+    fun destroy_texture id (b : t) = P.destroy_texture id (#platform b)
   end
 end

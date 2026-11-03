@@ -33,6 +33,8 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
     val nkx_allegro_texture_from_rgba =
       _import "nkx_allegro_texture_from_rgba"
         : Int32.int * Int32.int * Word8Array.array -> Int32.int;
+    val nkx_allegro_texture_from_file =
+      _import "nkx_allegro_texture_from_file" : string -> Int32.int;
     val nkx_allegro_texture_destroy =
       _import "nkx_allegro_texture_destroy" : Int32.int -> unit;
     val nkx_allegro_shutdown = _import "nkx_allegro_shutdown" : unit -> unit;
@@ -121,6 +123,7 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
         val () = AlSystem.install_keyboard system
         val () = AlSystem.install_mouse system
         val () = AlPrimitives.init ()
+        val () = ignore (AlImage.init ())
         val display = AlDisplay.create { width = width, height = height }
         val () = AlDisplay.set_title title display
         val queue = nkx_allegro_queue_create ()
@@ -197,6 +200,14 @@ structure NkPlatformAllegro :> NK_PLATFORM = struct
         val id =
           nkx_allegro_texture_from_rgba
             (Int32.fromInt width, Int32.fromInt height, pixels)
+      in
+        if Int32.toInt id = 0 then NONE else SOME (Int32.toInt id)
+      end
+
+    fun create_texture_from_file path (platform : t) =
+      let
+        val _ = platform
+        val id = nkx_allegro_texture_from_file (path ^ "\000")
       in
         if Int32.toInt id = 0 then NONE else SOME (Int32.toInt id)
       end

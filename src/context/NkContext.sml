@@ -6,6 +6,18 @@ structure NkContext :> NK_CONTEXT = struct
   local
     val nkx_context_create =
       _import "nkx_context_create" : MLton.Pointer.t * Real32.real -> MLton.Pointer.t;
+    val nkx_context_create_pending =
+      _import "nkx_context_create_pending"
+        : MLton.Pointer.t * Real32.real -> MLton.Pointer.t;
+    val nkx_context_add_font =
+      _import "nkx_context_add_font"
+        : MLton.Pointer.t * MLton.Pointer.t * Real32.real -> Int32.int;
+    val nkx_context_finalize =
+      _import "nkx_context_finalize" : MLton.Pointer.t -> Int32.int;
+    val nkx_context_set_font =
+      _import "nkx_context_set_font" : MLton.Pointer.t * Int32.int -> unit;
+    val nkx_context_font_height =
+      _import "nkx_context_font_height" : MLton.Pointer.t -> Real32.real;
     val nkx_context_destroy =
       _import "nkx_context_destroy" : MLton.Pointer.t -> unit;
     val nkx_context_atlas_pixels =
@@ -23,21 +35,59 @@ structure NkContext :> NK_CONTEXT = struct
 
     val r32 = AlFfi.to_real32
   in
+    (* Copies the path into a C string; NULL — built-in font. Returns
+     * a pointer and a release function. *)
+    fun with_path font_path f =
+      case font_path of
+        NONE => f MLton.Pointer.null
+      | SOME path =>
+          let
+            val ptr = AlFfi.dup_string path
+            val result = f ptr
+            val () = AlFfi.free_string ptr
+          in
+            result
+          end
+
     fun create { font_path, font_height } =
       let
-        (* The font string lives until create is called; NULL means built-in font.
-         * dup_string copies exactly String.size bytes and sets its own NUL,
-         * so computed paths are also safe. *)
-        val path_ptr =
-          case font_path of
-            NONE => MLton.Pointer.null
-          | SOME path => AlFfi.dup_string path
-        val result = nkx_context_create (path_ptr, r32 font_height)
-        val () =
-          if path_ptr = MLton.Pointer.null then () else AlFfi.free_string path_ptr
+        val result =
+          with_path font_path
+            (fn ptr => nkx_context_create (ptr, r32 font_height))
       in
         AlFfi.wrap (fn () => NkError.check_ptr result) nkx_context_destroy
       end
+
+    fun create_pending { font_path, font_height } =
+      let
+        val result =
+          with_path font_path
+            (fn ptr => nkx_context_create_pending (ptr, r32 font_height))
+      in
+        AlFfi.wrap (fn () => NkError.check_ptr result) nkx_context_destroy
+      end
+
+    fun add_font { font_path, font_height } ctx =
+      AlFfi.use ctx
+        (fn ptr =>
+          let
+            val index =
+              with_path font_path
+                (fn path_ptr =>
+                   nkx_context_add_font (ptr, path_ptr, r32 font_height))
+          in
+            if Int32.toInt index < 0 then NONE else SOME (Int32.toInt index)
+          end)
+
+    fun finalize ctx =
+      AlFfi.use ctx (fn ptr => ignore (nkx_context_finalize ptr))
+
+    fun set_font index ctx =
+      AlFfi.use ctx
+        (fn ptr => nkx_context_set_font (ptr, Int32.fromInt index))
+
+    fun font_height ctx =
+      AlFfi.from_real32 (AlFfi.use ctx nkx_context_font_height)
 
     val destroy = AlFfi.destroy
     val is_closed = AlFfi.is_closed

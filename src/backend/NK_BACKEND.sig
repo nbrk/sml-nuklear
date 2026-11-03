@@ -21,6 +21,15 @@ signature NK_BACKEND = sig
     , font_height : real
     } -> t
 
+  (* Creates a window and context with multiple font faces in one
+   * atlas (order = indices for NkContext.set_font). *)
+  val create_with_fonts :
+    { width : int
+    , height : int
+    , title : string
+    , fonts : { path : string option, height : real } list
+    } -> t
+
   (* Frees all resources. Idempotent. *)
   val destroy : t -> unit
 
@@ -44,4 +53,10 @@ signature NK_BACKEND = sig
 
   (* Fills the background with color 0..255. *)
   val clear : { r : int, g : int, b : int, a : int } -> t -> unit
+
+  (* Loads an image from disk as a texture. *)
+  val load_texture : string -> t -> int option
+
+  (* Destroys the texture. *)
+  val destroy_texture : int -> t -> unit
 end

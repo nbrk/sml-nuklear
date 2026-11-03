@@ -69,4 +69,20 @@ _Static_assert(NK_CHART_COLUMN == 1, "NK_CHART_COLUMN");
 _Static_assert(NK_RGB == 0, "NK_RGB");
 _Static_assert(NK_RGBA == 1, "NK_RGBA");
 
+_Static_assert(NK_SYMBOL_NONE == 0, "NK_SYMBOL_NONE");
+_Static_assert(NK_SYMBOL_X == 1, "NK_SYMBOL_X");
+_Static_assert(NK_SYMBOL_CIRCLE_SOLID == 3, "NK_SYMBOL_CIRCLE_SOLID");
+_Static_assert(NK_SYMBOL_TRIANGLE_RIGHT == 10, "NK_SYMBOL_TRIANGLE_RIGHT");
+_Static_assert(NK_SYMBOL_HAMBURGER == 21, "NK_SYMBOL_HAMBURGER");
+
+_Static_assert(NK_POPUP_STATIC == 0, "NK_POPUP_STATIC");
+_Static_assert(NK_POPUP_DYNAMIC == 1, "NK_POPUP_DYNAMIC");
+
+_Static_assert(NK_TOP_LEFT == 0, "NK_TOP_LEFT");
+_Static_assert(NK_MIDDLE_CENTER == 4, "NK_MIDDLE_CENTER");
+_Static_assert(NK_BOTTOM_RIGHT == 8, "NK_BOTTOM_RIGHT");
+
+_Static_assert(NK_BUTTON_DEFAULT == 0, "NK_BUTTON_DEFAULT");
+_Static_assert(NK_BUTTON_REPEATER == 1, "NK_BUTTON_REPEATER");
+
 _Static_assert(NK_COLOR_COUNT == 32, "NK_COLOR_COUNT");

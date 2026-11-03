@@ -21,6 +21,15 @@ structure NkLayout :> NK_LAYOUT = struct
       _import "nkx_layout_row_end" : MLton.Pointer.t -> unit;
     val nkx_layout_spacing =
       _import "nkx_layout_spacing" : MLton.Pointer.t * Int32.int -> unit;
+    val nkx_layout_space_begin =
+      _import "nkx_layout_space_begin"
+        : MLton.Pointer.t * Int32.int * Real32.real * Int32.int -> unit;
+    val nkx_layout_space_push =
+      _import "nkx_layout_space_push"
+        : MLton.Pointer.t * Real32.real * Real32.real * Real32.real
+          * Real32.real -> unit;
+    val nkx_layout_space_end =
+      _import "nkx_layout_space_end" : MLton.Pointer.t -> unit;
 
     val r32 = AlFfi.to_real32
   in
@@ -62,5 +71,20 @@ structure NkLayout :> NK_LAYOUT = struct
 
     fun spacing ctx cols =
       NkContext.use ctx (fn ptr => nkx_layout_spacing (ptr, Int32.fromInt cols))
+
+    fun space_begin ctx fmt height count =
+      NkContext.use ctx
+        (fn ptr =>
+          nkx_layout_space_begin
+            (ptr, Int32.fromInt fmt, r32 height, Int32.fromInt count))
+
+    fun space_push ctx rect =
+      NkContext.use ctx
+        (fn ptr =>
+          nkx_layout_space_push
+            ( ptr, r32 (NkRect.x rect), r32 (NkRect.y rect)
+            , r32 (NkRect.w rect), r32 (NkRect.h rect) ))
+
+    fun space_end ctx = NkContext.use ctx nkx_layout_space_end
   end
 end

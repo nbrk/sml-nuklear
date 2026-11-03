@@ -17,23 +17,36 @@ static const struct nk_draw_vertex_layout_element nkx_vertex_layout[] = {
     {NK_VERTEX_COLOR, NK_FORMAT_R8G8B8A8, offsetof(nkx_vertex, r)},
     {NK_VERTEX_LAYOUT_END}};
 
-/* Adds a font of height height from a file or the built-in one (path == NULL).
- * Returns 1 on success. */
-static int nkx_build_atlas(nkx_ctx *c, const char *path, float height) {
-  int w = 0;
-  int h = 0;
-
+/* Starts the atlas and adds a font of height height from a file or
+ * built-in (path == NULL). Returns 1 on success. */
+static int nkx_atlas_begin(nkx_ctx *c, const char *path, float height) {
+  struct nk_font *f;
   nk_font_atlas_init_default(&c->atlas);
   nk_font_atlas_begin(&c->atlas);
   /* add_default/add_from_file return a font but do NOT populate
    * atlas.default_font — it must be stored ourselves. */
   if (path != NULL) {
-    c->font = nk_font_atlas_add_from_file(&c->atlas, path, height, NULL);
+    f = nk_font_atlas_add_from_file(&c->atlas, path, height, NULL);
   } else {
-    c->font = nk_font_atlas_add_default(&c->atlas, height, NULL);
+    f = nk_font_atlas_add_default(&c->atlas, height, NULL);
   }
-  if (c->font == NULL) {
+  if (f == NULL) {
     nk_font_atlas_clear(&c->atlas);
+    return 0;
+  }
+  c->fonts[0] = f;
+  c->font_count = 1;
+  c->font = f;
+  return 1;
+}
+
+/* Bakes the atlas and initializes the Nuklear context and frame buffers.
+ * Returns 1 on success. */
+static int nkx_atlas_finalize(nkx_ctx *c) {
+  int w = 0;
+  int h = 0;
+
+  if (c->font_count <= 0) {
     return 0;
   }
   c->atlas_pixels = nk_font_atlas_bake(&c->atlas, &w, &h, NK_FONT_ATLAS_RGBA32);
@@ -44,26 +57,10 @@ static int nkx_build_atlas(nkx_ctx *c, const char *path, float height) {
   c->atlas_width = w;
   c->atlas_height = h;
   c->has_font = 1;
-  return 1;
-}
-
-/* Creates a context. font_path == NULL means built-in font.
- * Returns NULL on failure. */
-void *nkx_context_create(const char *font_path, float font_height) {
-  nkx_ctx *c = (nkx_ctx *)calloc(1, sizeof(nkx_ctx));
-  if (c == NULL) {
-    return NULL;
-  }
-
-  if (!nkx_build_atlas(c, font_path, font_height)) {
-    free(c);
-    return NULL;
-  }
 
   if (!nk_init_default(&c->ctx, &c->font->handle)) {
     nk_font_atlas_clear(&c->atlas);
-    free(c);
-    return NULL;
+    return 0;
   }
 
   nk_buffer_init_default(&c->cmds);
@@ -82,7 +79,66 @@ void *nkx_context_create(const char *font_path, float font_height) {
   c->cfg.tex_null.uv.y = 0.0f;
 
   c->initialized = 1;
+  return 1;
+}
+
+/* Two-phase creation: begin + add_font* + finalize.
+ * The one-phase create is kept for compatibility (one font). */
+void *nkx_context_create_pending(const char *font_path, float font_height) {
+  nkx_ctx *c = (nkx_ctx *)calloc(1, sizeof(nkx_ctx));
+  if (c == NULL) {
+    return NULL;
+  }
+  if (!nkx_atlas_begin(c, font_path, font_height)) {
+    free(c);
+    return NULL;
+  }
   return (void *)c;
+}
+
+/* Adds an additional typeface to the not-yet-baked atlas.
+ * Returns the font index or -1 on failure. */
+int32_t nkx_context_add_font(void *p, const char *font_path,
+                             float font_height) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  struct nk_font *f;
+  if (c == NULL || c->has_font || c->font_count >= NKX_MAX_FONTS) {
+    return -1;
+  }
+  if (font_path != NULL) {
+    f = nk_font_atlas_add_from_file(&c->atlas, font_path, font_height, NULL);
+  } else {
+    f = nk_font_atlas_add_default(&c->atlas, font_height, NULL);
+  }
+  if (f == NULL) {
+    return -1;
+  }
+  c->fonts[c->font_count] = f;
+  return c->font_count++;
+}
+
+/* Completes two-phase creation: bakes the atlas and initializes the context. */
+int32_t nkx_context_finalize(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || c->has_font) {
+    return 0;
+  }
+  return nkx_atlas_finalize(c) ? 1 : 0;
+}
+
+/* Creates a context with a single font. font_path == NULL — built-in.
+ * Returns NULL on failure. */
+void *nkx_context_create(const char *font_path, float font_height) {
+  void *p = nkx_context_create_pending(font_path, font_height);
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL) {
+    return NULL;
+  }
+  if (!nkx_atlas_finalize(c)) {
+    free(c);
+    return NULL;
+  }
+  return p;
 }
 
 void nkx_context_destroy(void *p) {
@@ -142,6 +198,27 @@ void nkx_context_end_bake(void *p, int32_t texture_id) {
   nk_font_atlas_end(&c->atlas, nk_handle_id((int)texture_id), &c->cfg.tex_null);
   nk_style_set_font(&c->ctx, &c->font->handle);
   c->has_font = 2; /* baking completed */
+}
+
+/* Switches the active font by index from fonts[] (0 — base). */
+void nkx_context_set_font(void *p, int32_t index) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || index < 0 || index >= c->font_count) {
+    return;
+  }
+  c->font = c->fonts[index];
+  if (c->initialized) {
+    nk_style_set_font(&c->ctx, &c->font->handle);
+  }
+}
+
+/* Height of the active font in pixels. */
+float nkx_context_font_height(void *p) {
+  nkx_ctx *c = (nkx_ctx *)p;
+  if (c == NULL || c->font == NULL) {
+    return 0.0f;
+  }
+  return c->font->handle.height;
 }
 
 /* Frame input. */

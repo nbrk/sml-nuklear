@@ -12,6 +12,19 @@ signature NK_CONTEXT = sig
   (* Creates context; font_path = NONE — built-in font. *)
   val create : { font_path : string option, font_height : real } -> t
 
+  (* Two-phase creation: create_pending + add_font* + finalize. Allows
+   * having multiple faces in one atlas. *)
+  val create_pending : { font_path : string option, font_height : real } -> t
+  val add_font : { font_path : string option, font_height : real }
+    -> t -> int option
+  val finalize : t -> unit
+
+  (* Activates the font by index (0 — base). *)
+  val set_font : int -> t -> unit
+
+  (* Height of the active font in pixels. *)
+  val font_height : t -> real
+
   (* Frees the context. Idempotent. *)
   val destroy : t -> unit
   val is_closed : t -> bool

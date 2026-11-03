@@ -19,4 +19,10 @@ signature NK_LAYOUT = sig
 
   (* Empty space the width of cols elements. *)
   val spacing : NkContext.t -> int -> unit
+
+  (* Free layout: each position is specified by a rectangle.
+   * begin/push/end; when fmt = NkKeys.layout_dynamic, coordinates are fractions. *)
+  val space_begin : NkContext.t -> int -> real -> int -> unit
+  val space_push : NkContext.t -> NkRect.t -> unit
+  val space_end : NkContext.t -> unit
 end

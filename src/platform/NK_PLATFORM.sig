@@ -41,6 +41,9 @@ signature NK_PLATFORM = sig
   val create_texture : { width : int, height : int, pixels : Word8Array.array }
     -> t -> int option
 
+  (* Loads a texture from an image file (PNG, etc.). *)
+  val create_texture_from_file : string -> t -> int option
+
   (* Destroys a texture by identifier. Idempotent. *)
   val destroy_texture : int -> t -> unit
 

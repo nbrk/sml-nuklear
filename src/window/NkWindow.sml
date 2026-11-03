@@ -40,6 +40,34 @@ structure NkWindow :> NK_WINDOW = struct
     val nkx_widget_menu_end =
       _import "nkx_widget_menu_end" : MLton.Pointer.t -> unit;
 
+    val nkx_widget_menu_begin_image_label =
+      _import "nkx_widget_menu_begin_image_label"
+        : MLton.Pointer.t * string * Int32.int * Int32.int * Real32.real
+          * Real32.real -> Int32.int;
+    val nkx_widget_menu_item_image_label =
+      _import "nkx_widget_menu_item_image_label"
+        : MLton.Pointer.t * Int32.int * string * Int32.int -> Int32.int;
+
+    val nkx_popup_begin =
+      _import "nkx_popup_begin"
+        : MLton.Pointer.t * Int32.int * string * Int32.int * Real32.real
+          * Real32.real * Real32.real * Real32.real -> Int32.int;
+    val nkx_popup_close = _import "nkx_popup_close" : MLton.Pointer.t -> unit;
+    val nkx_popup_end = _import "nkx_popup_end" : MLton.Pointer.t -> unit;
+
+    val nkx_contextual_begin =
+      _import "nkx_contextual_begin"
+        : MLton.Pointer.t * Int32.int * Real32.real * Real32.real
+          * Real32.real * Real32.real * Real32.real * Real32.real
+          -> Int32.int;
+    val nkx_contextual_item_label =
+      _import "nkx_contextual_item_label"
+        : MLton.Pointer.t * string * Int32.int -> Int32.int;
+    val nkx_contextual_item_image_label =
+      _import "nkx_contextual_item_image_label"
+        : MLton.Pointer.t * Int32.int * string * Int32.int -> Int32.int;
+    val nkx_contextual_end = _import "nkx_contextual_end" : MLton.Pointer.t -> unit;
+
     val r32 = AlFfi.to_real32
     fun bool_of x = Int32.toInt x <> 0
 
@@ -101,5 +129,56 @@ structure NkWindow :> NK_WINDOW = struct
             (nkx_widget_menu_item (ptr, cstr title, Int32.fromInt align)))
 
     fun menu_end ctx = NkContext.use ctx nkx_widget_menu_end
+
+    fun menu_begin_image { title, align, image, width, height } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            ( nkx_widget_menu_begin_image_label
+                ( ptr, cstr title, Int32.fromInt align, Int32.fromInt image
+                , r32 width, r32 height ) ))
+
+    fun menu_item_image { image, title, align } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            ( nkx_widget_menu_item_image_label
+                (ptr, Int32.fromInt image, cstr title, Int32.fromInt align) ))
+
+    fun popup_begin { kind, title, flags, rect } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            ( nkx_popup_begin
+                ( ptr, Int32.fromInt kind, cstr title, Int32.fromInt flags
+                , r32 (NkRect.x rect), r32 (NkRect.y rect)
+                , r32 (NkRect.w rect), r32 (NkRect.h rect) ) ))
+
+    fun popup_close ctx = NkContext.use ctx nkx_popup_close
+    fun popup_end ctx = NkContext.use ctx nkx_popup_end
+
+    fun contextual_begin { flags, width, height, trigger } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            ( nkx_contextual_begin
+                ( ptr, Int32.fromInt flags, r32 width, r32 height
+                , r32 (NkRect.x trigger), r32 (NkRect.y trigger)
+                , r32 (NkRect.w trigger), r32 (NkRect.h trigger) ) ))
+
+    fun contextual_item { title, align } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            (nkx_contextual_item_label (ptr, cstr title, Int32.fromInt align)))
+
+    fun contextual_item_image { image, title, align } ctx =
+      NkContext.use ctx
+        (fn ptr =>
+          bool_of
+            ( nkx_contextual_item_image_label
+                (ptr, Int32.fromInt image, cstr title, Int32.fromInt align) ))
+
+    fun contextual_end ctx = NkContext.use ctx nkx_contextual_end
   end
 end

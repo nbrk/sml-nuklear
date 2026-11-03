@@ -40,7 +40,7 @@ src/<module>/             Idiomatic Nk* modules, one type t per structure
 src/platform/NK_PLATFORM.sig  host platform contract
 src/platform_allegro/     the only implementation on top of sml-allegro
 src/backend/              NkBackendFn functor and platform selection
-example/                  comprehensive demo (menu, tabs, tree, combo, ...)
+example/                  port of the official Nuklear demo (Button/Basic/Grid + Overview)
 bench/                    frame cost benchmark
 test/                     unit tests of pure modules and a context smoke test
 ```
@@ -52,10 +52,26 @@ make && ./example-bin   # interactive demo
 make bench              # ms/frame benchmark on a heavy interface
 ```
 
-The demo covers a menu bar, tabs, a collapsible tree, a group with
-scrolling, a slider, properties, checkboxes and radio buttons, combo, a
-text field and a multiline editor, a color picker, a chart and three
-appearance themes.
+The demo is a port of the official `example/extended.c` from the Nuklear repository:
+windows **Button Demo**, **Basic Demo**, and **Grid Demo** plus an **Overview** window
+with the remaining API widgets. It also serves as a test of the bindings:
+
+- images and icons: `nk_image`, `button_image`, image menus, image combo,
+  selecting an image from a popup grid;
+- popups, context menus, and tooltips;
+- symbol buttons (`NkKeys.symbol_xxx`);
+- several font faces (14/18/20/22) from one atlas
+  (`NkContext.set_font`, `NkBackend.create_with_fonts`);
+- custom pie menu on canvas: `NkCanvas.fill_circle/fill_arc/draw_image`
+  and `NkInput.mouse_pos` — the closest analog of `ui_piemenu` from the original;
+- menu bar, toggle/radio buttons, combo, checkboxes, progress;
+- edit fields and a multiline editor;
+- int/real sliders, properties, color picker, chart, separator rule;
+- scrolling group, flex layout `row_begin/push/end`;
+- text alignments, colored text, `label_wrap`, color button;
+- switching between three themes via combo.
+
+Assets (icons and images) are in `example/assets/`.
 
 ## Build
 
@@ -122,9 +138,15 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 - [x] Expanded widget set: combo, property, color picker, chart,
       groups, tree, menu bar.
 - [x] `NkStyle`: three built-in themes and geometry configuration.
+- [x] Image widgets: textures from file, `nk_image`, image buttons/menus/
+      combo, `selectable_image`.
+- [x] Multiple font faces in one atlas (`set_font`).
+- [x] Popup, context menus, and tooltip.
+- [x] Symbol buttons (`NK_SYMBOL_*`).
+- [x] Manual drawing: `NkCanvas` (circles/arcs/lines/images) and `NkInput`.
 - [x] Rendering and input optimization (reusable buffers, GPU atlas,
       batched event draining, vsync).
-- [ ] IME, mouse cursor, DPI.
+- [ ] IME, system mouse cursor, DPI.
 
 ## API conformance
 
@@ -148,6 +170,14 @@ are allowed only in `src/platform_allegro/` and `nkx_allegro.c`.
 | `nk_group_begin/end`             | `NkWindow.group_begin/end`         |
 | `nk_tree_push_hashed` / `_pop`   | `NkWindow.tree` / `tree_pop`       |
 | `nk_menubar_*`, `nk_menu_*`      | `NkWindow.menubar_*`, `menu_*`     |
+| `nk_image`, `nk_button_image*`   | `NkWidget.image`, `button_image*`  |
+| `nk_button_symbol*`              | `NkWidget.button_symbol*`          |
+| `nk_popup_begin/end`             | `NkWindow.popup_begin/end`         |
+| `nk_contextual_*`                | `NkWindow.contextual_*`            |
+| `nk_tooltip*`                    | `NkWidget.tooltip*`                |
+| `nk_fill_circle/arc/line`        | `NkCanvas.*`                       |
+| `nk_input_*` (state reading)  | `NkInput.*`                        |
+| `nk_style_set_font`              | `NkContext.set_font`               |
 | `nk_style_from_table`            | `NkStyle.apply_theme`              |
 | `nk_convert` + `nk_draw_foreach` | `NkBackend.render`                 |
 

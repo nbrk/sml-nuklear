@@ -78,6 +78,49 @@ signature NK_KEYS = sig
   val color_rgb : int
   val color_rgba : int
 
+  (* Symbols of enum nk_symbol_type (for symbol buttons). *)
+  val symbol_none : int
+  val symbol_x : int
+  val symbol_underscore : int
+  val symbol_circle_solid : int
+  val symbol_circle_outline : int
+  val symbol_rect_solid : int
+  val symbol_rect_outline : int
+  val symbol_triangle_up : int
+  val symbol_triangle_down : int
+  val symbol_triangle_left : int
+  val symbol_triangle_right : int
+  val symbol_plus : int
+  val symbol_minus : int
+  val symbol_triangle_up_outline : int
+  val symbol_triangle_down_outline : int
+  val symbol_triangle_left_outline : int
+  val symbol_triangle_right_outline : int
+  val symbol_chevron_up : int
+  val symbol_chevron_right : int
+  val symbol_chevron_down : int
+  val symbol_chevron_left : int
+  val symbol_hamburger : int
+
+  (* Popup type of enum nk_popup_type. *)
+  val popup_static : int
+  val popup_dynamic : int
+
+  (* Tooltip position of enum nk_tooltip_pos. *)
+  val tooltip_top_left : int
+  val tooltip_top_center : int
+  val tooltip_top_right : int
+  val tooltip_middle_left : int
+  val tooltip_middle_center : int
+  val tooltip_middle_right : int
+  val tooltip_bottom_left : int
+  val tooltip_bottom_center : int
+  val tooltip_bottom_right : int
+
+  (* Button behavior of enum nk_button_behavior. *)
+  val button_behavior_default : int
+  val button_behavior_repeater : int
+
   (* NkStyle themes. *)
   val theme_dark : int
   val theme_light : int

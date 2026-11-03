@@ -74,6 +74,49 @@ structure NkKeys :> NK_KEYS = struct
   val color_rgb = 0
   val color_rgba = 1
 
+  (* enum nk_symbol_type. *)
+  val symbol_none = 0
+  val symbol_x = 1
+  val symbol_underscore = 2
+  val symbol_circle_solid = 3
+  val symbol_circle_outline = 4
+  val symbol_rect_solid = 5
+  val symbol_rect_outline = 6
+  val symbol_triangle_up = 7
+  val symbol_triangle_down = 8
+  val symbol_triangle_left = 9
+  val symbol_triangle_right = 10
+  val symbol_plus = 11
+  val symbol_minus = 12
+  val symbol_triangle_up_outline = 13
+  val symbol_triangle_down_outline = 14
+  val symbol_triangle_left_outline = 15
+  val symbol_triangle_right_outline = 16
+  val symbol_chevron_up = 17
+  val symbol_chevron_right = 18
+  val symbol_chevron_down = 19
+  val symbol_chevron_left = 20
+  val symbol_hamburger = 21
+
+  (* enum nk_popup_type. *)
+  val popup_static = 0
+  val popup_dynamic = 1
+
+  (* enum nk_tooltip_pos. *)
+  val tooltip_top_left = 0
+  val tooltip_top_center = 1
+  val tooltip_top_right = 2
+  val tooltip_middle_left = 3
+  val tooltip_middle_center = 4
+  val tooltip_middle_right = 5
+  val tooltip_bottom_left = 6
+  val tooltip_bottom_center = 7
+  val tooltip_bottom_right = 8
+
+  (* enum nk_button_behavior. *)
+  val button_behavior_default = 0
+  val button_behavior_repeater = 1
+
   (* NkStyle themes. *)
   val theme_dark = 0
   val theme_light = 1
