@@ -1,4 +1,9 @@
-vendor/
+# The symlink to the neighboring sml-allegro project is not stored in the repository;
+# it must be restored as a submodule or symlink (see README).
+# The vendored nuklear.h and FiraCode-Regular.ttf, by contrast, are required
+# for the build, so vendor/ as a whole is NOT ignored.
+vendor/sml-allegro
+
 build/
 example-bin
 test-bin
