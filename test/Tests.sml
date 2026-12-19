@@ -106,7 +106,7 @@ structure Tests :> TESTS = struct
       check "glyph.cyr.ya" (NkContext.has_glyph 0x42F ctx);
       check "glyph.cyr.yo" (NkContext.has_glyph 0x401 ctx);
       check "glyph.cyr.hard_sign" (NkContext.has_glyph 0x42A ctx);
-      (* The Latin glyph range without Cyrillic must not contain Cyrillic "А". *)
+      (* The Latin glyph range without Cyrillic must not contain Cyrillic letter A. *)
       let
         val latin =
           NkContext.create
@@ -128,7 +128,7 @@ structure Tests :> TESTS = struct
         NkContext.create
           { font_path = NONE, font_height = 13.0
           , glyph_ranges = NkKeys.glyph_cyrillic }
-      (* "Привет" is Russian for "Hello" — UTF-8. *)
+      (* "Privet" is Russian for "Hello" — UTF-8. *)
       val text = "\208\159\209\128\208\184\208\178\208\181\209\130"
       val () = NkContext.begin_input ctx
       val () = NkContext.end_input ctx

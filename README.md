@@ -16,7 +16,7 @@ but are idiomatic for SML:
 
 The core is not tied to a specific graphics library: it depends only on
 the `NK_PLATFORM` contract. Currently there is one implementation — `NkPlatformAllegro`
-on top of [sml-allegro](../sml-allegro).
+on top of [sml-allegro](https://github.com/nbrk/sml-allegro).
 
 All the “glue” is minimal C: `nkx_*` (Nuklear core) and `nkx_allegro_*`
 (renderer and textures). SML uses only the stable MLton FFI
@@ -34,7 +34,7 @@ All the “glue” is minimal C: `nkx_*` (Nuklear core) and `nkx_allegro_*`
 
 ```text
 vendor/nuklear/           vendored nuklear.h (one NK_IMPLEMENTATION unit)
-vendor/sml-allegro/       submodule with Allegro bindings (platform backend)
+vendor/sml-allegro/       checkout of sml-allegro with Allegro bindings (platform backend)
 src/ffi/                  C facade: nkx_* (core) and nkx_allegro_* (renderer)
 src/<module>/             Idiomatic Nk* modules, one type t per structure
 src/platform/NK_PLATFORM.sig  host platform contract
@@ -83,8 +83,8 @@ Assets (icons and images) are in `example/assets/`.
 ## Build
 
 Requirements: MLton 20241230 or newer, a C compiler, Allegro 5 with addons,
-`pkg-config`. `sml-allegro` must be located in `vendor/sml-allegro` (submodule or
-symlink).
+`pkg-config`. `sml-allegro` must be located in `vendor/sml-allegro` (a checkout or
+symlink of the [sml-allegro](https://github.com/nbrk/sml-allegro) repository).
 
 ```sh
 make          # builds example
@@ -227,3 +227,8 @@ Benchmark (`make bench`, 60 rows × 4 widgets + chart, render-only without `flip
 bench: 400 frames render-only in 431.9 ms
 bench: 1.08 ms/frame, ~926 fps CPU-only
 ```
+
+## License
+
+BSD 3-Clause License. Copyright (c) 2026, Nikolay Burkov <nbrk@linklevel.net>.
+See `LICENSE`. Vendored Nuklear and the Fira Code font keep their own licenses.

@@ -35,7 +35,7 @@ signature NK_CONTEXT = sig
   (* Height of the active font in pixels. *)
   val font_height : t -> real
 
-  (* Whether the active font has a glyph for the codepoint (e.g., 0x410 — Cyrillic "А"). *)
+  (* Whether the active font has a glyph for the codepoint (e.g., 0x410 — Cyrillic letter A). *)
   val has_glyph : int -> t -> bool
 
   (* Frees the context. Idempotent. *)
