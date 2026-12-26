@@ -47,6 +47,8 @@ test/                     unit tests of pure modules and a context smoke test
 
 ## Demo
 
+![sml-nuklear demo](docs/example.png)
+
 ```sh
 make && ./example-bin   # interactive demo
 make bench              # ms/frame benchmark on a heavy interface
